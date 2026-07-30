@@ -29,6 +29,18 @@ async function applyRequest(req, res, deps = {}) {
       return res.status(400).json({ message: 'You cannot apply to your own post.' });
     }
 
+    const existing = await RequestModel.findOne({
+      type: 'application',
+      requester: req.user.sub,
+      post: post._id
+    })
+      .lean()
+      .exec();
+
+    if (existing) {
+      return res.status(409).json({ message: 'A request for this post already exists.' });
+    }
+
     const request = await RequestModel.create({
       type: 'application',
       requester: req.user.sub,
@@ -68,6 +80,18 @@ async function hireRequest(req, res, deps = {}) {
       return res.status(400).json({ message: 'You cannot hire yourself.' });
     }
 
+    const existing = await RequestModel.findOne({
+      type: 'hire',
+      requester: req.user.sub,
+      post: post._id
+    })
+      .lean()
+      .exec();
+
+    if (existing) {
+      return res.status(409).json({ message: 'A request for this post already exists.' });
+    }
+
     const request = await RequestModel.create({
       type: 'hire',
       requester: req.user.sub,
@@ -84,14 +108,14 @@ async function hireRequest(req, res, deps = {}) {
   }
 }
 
-async function listApplications(req, res, deps = {}) {
+async function listRequests(type, req, res, deps = {}) {
   try {
     const RequestModel = deps.Request || require('../models/request');
     const userId = req.user.sub;
     const status = req.query.status;
 
     const filter = {
-      type: 'application',
+      type,
       $or: [{ requester: userId }, { recipient: userId }]
     };
 
@@ -117,37 +141,12 @@ async function listApplications(req, res, deps = {}) {
   }
 }
 
-async function listHireRequests(req, res, deps = {}) {
-  try {
-    const RequestModel = deps.Request || require('../models/request');
-    const userId = req.user.sub;
-    const status = req.query.status;
+function listApplications(req, res, deps = {}) {
+  return listRequests('application', req, res, deps);
+}
 
-    const filter = {
-      type: 'hire',
-      $or: [{ requester: userId }, { recipient: userId }]
-    };
-
-    if (status) {
-      if (!VALID_STATUSES.includes(status)) {
-        return res.status(400).json({ message: 'Invalid status filter.' });
-      }
-      filter.status = status;
-    }
-
-    const requests = await RequestModel.find(filter)
-      .populate({ path: 'requester', select: 'name avatarUrl' })
-      .populate({ path: 'recipient', select: 'name avatarUrl' })
-      .populate({ path: 'post', select: 'title type category' })
-      .sort('-createdAt')
-      .lean()
-      .exec();
-
-    return res.status(200).json(requests);
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'An unexpected server error occurred.' });
-  }
+function listHireRequests(req, res, deps = {}) {
+  return listRequests('hire', req, res, deps);
 }
 
 async function updateRequestStatus(req, res, deps = {}) {

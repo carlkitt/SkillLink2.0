@@ -55,6 +55,20 @@ function createRequestModel() {
     },
     async findById(id) {
       return records.find((record) => String(record._id) === String(id)) || null;
+    },
+    findOne(filter) {
+      const match = records.find((record) => {
+        for (const [key, value] of Object.entries(filter)) {
+          if (record[key] !== value) {
+            return false;
+          }
+        }
+        return true;
+      });
+      return {
+        lean() { return this; },
+        exec() { return Promise.resolve(match || null); }
+      };
     }
   };
 }
@@ -122,6 +136,32 @@ test('hireRequest creates a pending hire request for a skill showcase post', asy
   assert.equal(res.body.requester, 'user-1');
   assert.equal(res.body.recipient, 'user-3');
   assert.equal(res.body.status, 'pending');
+});
+
+test('applyRequest rejects duplicate application requests', async () => {
+  const req = { user: { sub: 'user-1' }, body: { post: 'post-1', message: 'Please help', skill: 'plumbing' } };
+  const res = createResponse();
+  const Request = createRequestModel();
+  const Post = createPostModel();
+
+  await Request.create({ type: 'application', requester: 'user-1', recipient: 'user-2', post: 'post-1' });
+  await requestController.applyRequest(req, res, { Request, Post });
+
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.message, 'A request for this post already exists.');
+});
+
+test('hireRequest rejects duplicate hire requests', async () => {
+  const req = { user: { sub: 'user-1' }, body: { post: 'post-2', message: 'I want to hire you', skill: 'electrical' } };
+  const res = createResponse();
+  const Request = createRequestModel();
+  const Post = createPostModel();
+
+  await Request.create({ type: 'hire', requester: 'user-1', recipient: 'user-3', post: 'post-2' });
+  await requestController.hireRequest(req, res, { Request, Post });
+
+  assert.equal(res.statusCode, 409);
+  assert.equal(res.body.message, 'A request for this post already exists.');
 });
 
 test('listApplications filters by status and user', async () => {
