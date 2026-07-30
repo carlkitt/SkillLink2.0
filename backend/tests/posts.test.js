@@ -5,7 +5,8 @@ const {
   listPosts,
   getPost,
   sharePost,
-  nearbyPosts
+  nearbyPosts,
+  replyComment
 } = require('../controllers/postController');
 
 function createResponse() {
@@ -50,7 +51,7 @@ function createQueryStub(result, { onPopulate } = {}) {
   return query;
 }
 
-test('listPosts uses a nested populate object for parentPost authors', async () => {
+test('listPosts populates the top-level author and the parentPost author', async () => {
   const res = createResponse();
   const populateCalls = [];
   const Post = {
@@ -61,6 +62,7 @@ test('listPosts uses a nested populate object for parentPost authors', async () 
 
   await listPosts({ query: {} }, res, { Post });
 
+  assert.ok(populateCalls.some((options) => options.path === 'author'));
   assert.ok(populateCalls.some((options) => options.path === 'parentPost' && options.populate && options.populate.path === 'author'));
 });
 
@@ -142,6 +144,20 @@ test('sharePost uses the same nested populate pattern for the parent post', asyn
 
   assert.equal(res.statusCode, 201);
   assert.ok(populateCalls.some((options) => options.path === 'parentPost' && options.populate && options.populate.path === 'author'));
+});
+
+test('replyComment requires a post id in the request body', async () => {
+  const res = createResponse();
+  const Comment = {
+    create() {
+      throw new Error('should not create');
+    }
+  };
+
+  await replyComment({ params: { id: 'comment-1' }, body: { text: 'hello' }, user: { sub: 'user-1' } }, res, { Comment });
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.message, 'post is required in the request body.');
 });
 
 test('nearbyPosts applies radius and skill filters', async () => {

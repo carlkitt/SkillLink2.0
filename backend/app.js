@@ -18,7 +18,6 @@ const commentsRouter = require('./routes/comments');
 app.use('/auth', authRouter);
 app.use('/posts', postsRouter);
 app.use('/comments', commentsRouter);
-app.get('/skills/trending', (req, res) => require('./controllers/postController').trendingSkills(req, res));
 
 app.get('/health', (req, res) => {
   res.json({ ok: true });
