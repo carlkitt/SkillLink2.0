@@ -5,7 +5,7 @@ const createCallHandlers = require('./handlers/callHandshake');
 function createServer({ port = 3001 } = {}) {
 	const httpServer = http.createServer();
 	const io = new Server(httpServer, {
-		cors: { origin: '*' }
+		cors: { origin: process.env.CORS_ORIGIN || '*' }
 	});
 
 	// Attach handlers for each connection

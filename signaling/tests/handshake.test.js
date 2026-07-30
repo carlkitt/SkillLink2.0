@@ -29,26 +29,39 @@ test('signaling handshake forwards offer/answer/ice between peers', async (t) =>
   let gotAnswer = false;
   let gotIce = false;
 
+  let resolveAll;
+  const allPromise = new Promise((res) => { resolveAll = res; });
+
+  function checkAll() {
+    if (gotOffer && gotAnswer && gotIce) resolveAll();
+  }
+
   clientB.on('call:offer', (payload) => {
     if (payload && payload.sdp === 'offer-sdp') gotOffer = true;
     // Reply with answer
     clientB.emit('call:answer', answer);
     clientB.emit('call:ice-candidate', ice);
+    checkAll();
   });
 
   clientA.on('call:answer', (payload) => {
     if (payload && payload.sdp === 'answer-sdp') gotAnswer = true;
+    checkAll();
   });
 
   clientA.on('call:ice-candidate', (payload) => {
     if (payload && payload.candidate && payload.candidate.candidate === 'cand') gotIce = true;
+    checkAll();
   });
 
   // Start by sending offer from A
   clientA.emit('call:offer', offer);
 
-  // wait a moment for events
-  await new Promise((res) => setTimeout(res, 300));
+  // Wait until all events observed, or timeout after 2000ms
+  await Promise.race([
+    allPromise,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout waiting for signalling events')), 2000))
+  ]);
 
   clientA.close();
   clientB.close();
