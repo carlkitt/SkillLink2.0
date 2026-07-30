@@ -21,4 +21,9 @@ const requestSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+requestSchema.index(
+  { type: 1, requester: 1, post: 1 },
+  { unique: true, partialFilterExpression: { post: { $exists: true, $ne: null } } }
+);
+
 module.exports = mongoose.model('Request', requestSchema);
