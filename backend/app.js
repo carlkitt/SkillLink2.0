@@ -15,11 +15,13 @@ const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');
 const commentsRouter = require('./routes/comments');
 const conversationsRouter = require('./routes/conversations');
+const requestsRouter = require('./routes/requests');
 
 app.use('/auth', authRouter);
 app.use('/posts', postsRouter);
 app.use('/comments', commentsRouter);
 app.use('/conversations', conversationsRouter);
+app.use('/requests', requestsRouter);
 
 app.get('/health', (req, res) => {
   res.json({ ok: true });
