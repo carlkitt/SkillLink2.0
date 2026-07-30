@@ -14,10 +14,12 @@ mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/skilllink',
 const authRouter = require('./routes/auth');
 const postsRouter = require('./routes/posts');
 const commentsRouter = require('./routes/comments');
+const conversationsRouter = require('./routes/conversations');
 
 app.use('/auth', authRouter);
 app.use('/posts', postsRouter);
 app.use('/comments', commentsRouter);
+app.use('/conversations', conversationsRouter);
 
 app.get('/health', (req, res) => {
   res.json({ ok: true });
