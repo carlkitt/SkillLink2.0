@@ -1,8 +1,27 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 
-class TrendingSkillsWidget extends StatelessWidget {
+class TrendingSkillsWidget extends StatefulWidget {
   const TrendingSkillsWidget({Key? key}) : super(key: key);
+
+  @override
+  State<TrendingSkillsWidget> createState() => _TrendingSkillsWidgetState();
+}
+
+class _TrendingSkillsWidgetState extends State<TrendingSkillsWidget> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = ApiService.fetchTrendingSkills();
+  }
+
+  void _retry() {
+    setState(() {
+      _future = ApiService.fetchTrendingSkills();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,13 +34,13 @@ class TrendingSkillsWidget extends StatelessWidget {
             const Text('Trending Skills', style: TextStyle(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             FutureBuilder<List<Map<String, dynamic>>>(
-              future: ApiService.fetchTrendingSkills(),
+              future: _future,
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
                   return const SizedBox(height: 48, child: Center(child: CircularProgressIndicator()));
                 }
                 if (snap.hasError) {
-                  return Row(children: [const Text('Failed to load'), const SizedBox(width: 8), ElevatedButton(onPressed: () => null, child: const Text('Retry'))]);
+                  return Row(children: [const Text('Failed to load'), const SizedBox(width: 8), ElevatedButton(onPressed: _retry, child: const Text('Retry'))]);
                 }
                 final items = snap.data ?? [];
                 if (items.isEmpty) {

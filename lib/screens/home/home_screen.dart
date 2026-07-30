@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons/tabler_icons.dart';
 import '../../services/api_service.dart';
 import '../../widgets/feed/post_card.dart';
 import '../../widgets/home/trending_skills_widget.dart';
@@ -27,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 1000;
         return Scaffold(
+          backgroundColor: const Color(0xFF0D0C14),
           body: SafeArea(
             child: Row(
               children: [
@@ -36,15 +38,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     selectedIndex: 0,
                     destinations: const [
                       NavigationRailDestination(
-                          icon: Icon(Icons.home), label: Text('Home')),
+                          icon: Icon(TablerIcons.home), label: Text('Home')),
                       NavigationRailDestination(
-                          icon: Icon(Icons.map), label: Text('Nearby')),
+                          icon: Icon(TablerIcons.map_pin), label: Text('Nearby')),
                       NavigationRailDestination(
-                          icon: Icon(Icons.add_box), label: Text('Post')),
+                          icon: Icon(TablerIcons.plus), label: Text('Post')),
                       NavigationRailDestination(
-                          icon: Icon(Icons.message), label: Text('Messages')),
+                          icon: Icon(TablerIcons.message), label: Text('Messages')),
                       NavigationRailDestination(
-                          icon: Icon(Icons.person), label: Text('Profile')),
+                          icon: Icon(TablerIcons.user), label: Text('Profile')),
                     ],
                   ),
 

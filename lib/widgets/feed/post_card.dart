@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tabler_icons/tabler_icons.dart';
 
 /// Improved post card matching the Home feed spec: header, type pill,
 /// responsive image area (placeholder), engagement summary, inline
@@ -13,6 +15,52 @@ class PostCard extends StatefulWidget {
 
 class _PostCardState extends State<PostCard> {
   bool liked = false;
+  bool _likeStateLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLikeState();
+  }
+
+  @override
+  void didUpdateWidget(covariant PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.post?['id'] != widget.post?['id']) {
+      _likeStateLoaded = false;
+      liked = false;
+      _loadLikeState();
+    }
+  }
+
+  Future<void> _loadLikeState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = widget.post?['id']?.toString() ?? '';
+    if (id.isNotEmpty) {
+      final saved = prefs.getBool('post_liked_$id');
+      if (mounted) {
+        setState(() {
+          liked = saved ?? false;
+          _likeStateLoaded = true;
+        });
+      }
+    } else {
+      if (mounted) {
+        setState(() {
+          liked = false;
+          _likeStateLoaded = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _saveLikeState(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = widget.post?['id']?.toString() ?? '';
+    if (id.isNotEmpty) {
+      await prefs.setBool('post_liked_$id', value);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +71,9 @@ class _PostCardState extends State<PostCard> {
     final likes = (post['likes'] as int?) ?? 0;
     final comments = (post['comments'] as int?) ?? 0;
     final shares = (post['shares'] as int?) ?? 0;
-    final recentComments = (post['recentComments'] as List<Map<String, dynamic>>?) ?? [];
+    final recentComments = ((post['recentComments'] as List<dynamic>?)?.cast<Map<String, dynamic>>()) ?? [];
+    final imageList = (post['images'] as List<dynamic>?)?.cast<dynamic>() ?? [];
+    final displayedLikes = likes + (liked ? 1 : 0);
 
     return Card(
       color: const Color(0xFF16151F),
@@ -62,7 +112,7 @@ class _PostCardState extends State<PostCard> {
                     ],
                   ),
                 ),
-                IconButton(onPressed: () {}, icon: const Icon(Icons.more_horiz, color: Colors.white70))
+                IconButton(onPressed: () {}, icon: const Icon(TablerIcons.dots, color: Colors.white70))
               ],
             ),
             const SizedBox(height: 12),
@@ -71,8 +121,8 @@ class _PostCardState extends State<PostCard> {
             const SizedBox(height: 10),
 
             // Responsive image placeholder grid (if images exist; using placeholder box now)
-            if ((post['images'] as List<dynamic>?)?.isNotEmpty ?? false)
-              _buildImageGrid(post['images'] as List<dynamic>)
+            if (imageList.isNotEmpty)
+              _buildImageGrid(imageList)
             else
               const SizedBox.shrink(),
 
@@ -82,7 +132,7 @@ class _PostCardState extends State<PostCard> {
             const SizedBox(height: 8),
 
             // engagement summary
-            Text('$likes people liked this · $comments comments · $shares shares', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white54)),
+            Text('$displayedLikes people liked this · $comments comments · $shares shares', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white54)),
             const SizedBox(height: 8),
 
             // Inline recent comments (show up to 1)
@@ -105,10 +155,16 @@ class _PostCardState extends State<PostCard> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _ActionButton(icon: liked ? Icons.favorite : Icons.favorite_border, label: 'Like', active: liked, onTap: () => setState(() => liked = !liked)),
-                _ActionButton(icon: Icons.comment, label: 'Comment', onTap: () {}),
-                _ActionButton(icon: Icons.share, label: 'Share', onTap: () {}),
-                _ActionButton(icon: Icons.send, label: 'Hire', onTap: () {}),
+                _ActionButton(icon: TablerIcons.heart, label: 'Like', active: liked, onTap: () async {
+                    final newValue = !liked;
+                    setState(() {
+                      liked = newValue;
+                    });
+                    await _saveLikeState(newValue);
+                  }),
+                _ActionButton(icon: TablerIcons.message, label: 'Comment', onTap: () {}),
+                _ActionButton(icon: TablerIcons.share, label: 'Share', onTap: () {}),
+                _ActionButton(icon: TablerIcons.send, label: 'Hire', onTap: () {}),
               ],
             )
           ],
@@ -120,12 +176,12 @@ class _PostCardState extends State<PostCard> {
   Widget _buildImageGrid(List images) {
     // Simple responsive placeholder grid — replace with real images when available
     if (images.length == 1) {
-      return Container(height: 220, color: Colors.black26, child: const Center(child: Icon(Icons.image, size: 48)));
+      return Container(height: 220, color: Colors.black26, child: const Center(child: Icon(TablerIcons.photo, size: 48)));
     }
     // two-up grid
     return Row(children: [
-      Expanded(child: Container(height: 160, margin: const EdgeInsets.only(right:4), color: Colors.black26, child: const Center(child: Icon(Icons.image)))),
-      Expanded(child: Container(height: 160, margin: const EdgeInsets.only(left:4), color: Colors.black26, child: const Center(child: Icon(Icons.image)))),
+      Expanded(child: Container(height: 160, margin: const EdgeInsets.only(right:4), color: Colors.black26, child: const Center(child: Icon(TablerIcons.photo)))),
+      Expanded(child: Container(height: 160, margin: const EdgeInsets.only(left:4), color: Colors.black26, child: const Center(child: Icon(TablerIcons.photo)))),
     ]);
   }
 }
