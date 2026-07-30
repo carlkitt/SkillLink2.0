@@ -51,6 +51,9 @@ Every task's acceptance criteria are checked literally, one by one — not
 - Empty/loading/error states are present where the screen's spec implies
   they should be (e.g. Recent Activity empty state, My Requests zero-result
   filter state).
+- Every Greptile comment on the PR is resolved or explicitly acknowledged
+  with a reason (`docs/11-agentic-cicd.md`) — this is Gate 3's automated
+  second opinion and carries the same weight as a manual finding.
 
 ## Screen-Specific Exit Criteria Examples
 

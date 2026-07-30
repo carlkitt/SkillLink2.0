@@ -68,3 +68,11 @@ There is no team lead double-checking scope in real time. The Before Coding
 Prompt and the plan-vs-diff comparison are doing the job a second engineer
 would normally do on review. Treat skipping them as equivalent to skipping
 code review entirely, not as an optional formality.
+
+Greptile (`docs/11-agentic-cicd.md`) is the closest thing this project has
+to an actual second reviewer — it reads full-codebase context, not just the
+diff, and checks the PR against `docs/08-guardrails.md` directly. It
+complements trajectory review, it doesn't replace it: Greptile catches
+things the diff reveals (a broken contract, a design-token violation), while
+trajectory review catches things only the *plan* reveals (a task that
+quietly grew past its approved scope).

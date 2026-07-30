@@ -1341,6 +1341,13 @@ If seed/fixture data is involved, confirm it still loads without error.
 Manual call-handshake smoke test (initiate → answer → end) against a local
 frontend build.
 
+**Everyone** — after opening/updating a PR:
+Greptile reviews automatically (see `docs/11-agentic-cicd.md`). Resolve or
+explicitly acknowledge every comment before requesting merge — it's part of
+the exit gate (`docs/04-exit-criteria-gates.md`), not optional feedback. If
+a PR predates Greptile being installed, trigger a review manually with an
+`@greptileai` comment.
+
 ---
 
 ## Team Rule
@@ -1351,3 +1358,4 @@ Every PR must answer:
 - What tests/checks did you run?
 - What is still out of scope?
 - Did you follow `CLAUDE.md`?
+- Are all Greptile comments resolved or explicitly acknowledged?
