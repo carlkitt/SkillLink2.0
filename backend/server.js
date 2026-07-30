@@ -9,10 +9,20 @@ const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
 const PORT = process.env.PORT || 4000;
 
 const server = http.createServer(app);
+const allowedSocketOrigins = (process.env.SOCKET_ORIGINS || 'http://localhost:3000')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const io = new Server(server, {
   path: '/socket.io',
   cors: {
-    origin: '*',
+    origin(origin, callback) {
+      if (!origin || allowedSocketOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed`));
+    },
     methods: ['GET', 'POST']
   }
 });

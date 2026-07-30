@@ -60,7 +60,16 @@ async function handleSendMessage(socket, io, payload, deps = {}) {
 
 async function handleMessageRead(socket, io, payload, deps = {}) {
   const Message = deps.Message || payload.deps?.Message || MessageModel;
+  const Conversation = deps.Conversation || payload.deps?.Conversation || ConversationModel;
   const conversationId = payload.conversation;
+
+  const conversation = await Conversation.findById(conversationId).lean().exec();
+  if (
+    !conversation ||
+    !(conversation.participants || []).some((participant) => String(participant) === String(socket.user.sub))
+  ) {
+    return socket.emit('message:error', { message: 'Invalid conversation.' });
+  }
 
   const updated = await Message.updateMany(
     {
@@ -73,6 +82,13 @@ async function handleMessageRead(socket, io, payload, deps = {}) {
       isRead: true
     }
   ).exec();
+
+  const decrement = Math.max(0, updated.modifiedCount || 0);
+  if (decrement > 0) {
+    await Conversation.findByIdAndUpdate(conversationId, {
+      $inc: { unreadCount: -decrement }
+    }).exec();
+  }
 
   io.to(`conversation:${conversationId}`).emit('message:read', {
     conversation: conversationId,

@@ -134,16 +134,25 @@ test('handleSendMessage emits message:sent and message:delivered when the recipi
   assert.ok(deliveredEvents.some((e) => e.event === 'message:delivered'));
 });
 
-test('handleMessageRead updates messages and emits message:read', async () => {
+test('handleMessageRead updates messages, decrements unread count, and emits message:read', async () => {
   const socket = createSocket('user-2');
   const io = createIo();
   const Message = createMessageModel();
+  const Conversation = createConversationModel();
+  let decrementCount = 0;
+
+  Conversation.findByIdAndUpdate = () => ({
+    exec() {
+      decrementCount += 1;
+      return Promise.resolve();
+    }
+  });
 
   await handleMessageRead(
     socket,
     io,
     { conversation: 'conv-1' },
-    { Message }
+    { Message, Conversation }
   );
 
   const readEvents = io.emitted.get('conversation:conv-1');
@@ -151,4 +160,5 @@ test('handleMessageRead updates messages and emits message:read', async () => {
   assert.ok(readEvents.some((e) => e.event === 'message:read'));
   assert.equal(Message.updates.length, 1);
   assert.equal(Message.updates[0].filter.conversation, 'conv-1');
+  assert.equal(decrementCount, 1);
 });

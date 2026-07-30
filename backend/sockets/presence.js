@@ -1,3 +1,7 @@
+// Presence state is process-local. In a multi-worker or multi-instance
+// deployment, connected users in different Node.js processes will not share
+// this map, so presence may become inconsistent across workers. A Redis-backed
+// Socket.IO adapter is the standard scaling solution for distributed presence.
 const userSockets = new Map();
 
 function addUserSocket(userId, socketId) {
