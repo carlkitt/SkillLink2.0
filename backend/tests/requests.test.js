@@ -93,7 +93,7 @@ function createPostModel() {
 
 function createRequestRecord() {
   return {
-    _id: 'req-1',
+    _id: '507f1f77bcf86cd799439011',
     type: 'hire',
     requester: 'user-1',
     recipient: 'user-2',
@@ -180,7 +180,7 @@ test('listApplications filters by status and user', async () => {
 });
 
 test('updateRequestStatus allows recipient to move pending to viewed', async () => {
-  const req = { user: { sub: 'user-2' }, params: { id: 'req-1' }, body: { status: 'viewed' } };
+  const req = { user: { sub: 'user-2' }, params: { id: '507f1f77bcf86cd799439011' }, body: { status: 'viewed' } };
   const res = createResponse();
   const Request = { findById(id) { return { exec() { return Promise.resolve(createRequestRecord()); } }; } };
 
@@ -190,8 +190,18 @@ test('updateRequestStatus allows recipient to move pending to viewed', async () 
   assert.equal(res.body.status, 'viewed');
 });
 
+test('updateRequestStatus returns 400 for malformed id', async () => {
+  const req = { user: { sub: 'user-2' }, params: { id: 'abc' }, body: { status: 'viewed' } };
+  const res = createResponse();
+
+  await requestController.updateRequestStatus(req, res, {});
+
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.message, 'Invalid request id.');
+});
+
 test('updateRequestStatus rejects invalid transition from pending to declined', async () => {
-  const req = { user: { sub: 'user-2' }, params: { id: 'req-1' }, body: { status: 'declined' } };
+  const req = { user: { sub: 'user-2' }, params: { id: '507f1f77bcf86cd799439011' }, body: { status: 'declined' } };
   const res = createResponse();
   const Request = { findById(id) { return { exec() { return Promise.resolve(createRequestRecord()); } }; } };
 
@@ -202,7 +212,7 @@ test('updateRequestStatus rejects invalid transition from pending to declined', 
 });
 
 test('updateRequestStatus rejects non-recipient user', async () => {
-  const req = { user: { sub: 'user-99' }, params: { id: 'req-1' }, body: { status: 'viewed' } };
+  const req = { user: { sub: 'user-99' }, params: { id: '507f1f77bcf86cd799439011' }, body: { status: 'viewed' } };
   const res = createResponse();
   const Request = { findById(id) { return { exec() { return Promise.resolve(createRequestRecord()); } }; } };
 

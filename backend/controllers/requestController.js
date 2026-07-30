@@ -1,3 +1,5 @@
+const mongoose = require('mongoose');
+
 const VALID_STATUSES = ['pending', 'viewed', 'accepted', 'declined'];
 const STATUS_TRANSITIONS = {
   pending: ['viewed'],
@@ -151,6 +153,11 @@ function listHireRequests(req, res, deps = {}) {
 
 async function updateRequestStatus(req, res, deps = {}) {
   try {
+    // Validate request id early to avoid Mongoose CastError turning into 500
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid request id.' });
+    }
+
     const RequestModel = deps.Request || require('../models/request');
     const request = await RequestModel.findById(req.params.id).exec();
 
