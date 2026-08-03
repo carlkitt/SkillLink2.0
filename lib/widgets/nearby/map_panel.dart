@@ -31,7 +31,7 @@ class _MapPanelState extends State<MapPanel> {
   void didUpdateWidget(covariant MapPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.currentLocation != null && widget.currentLocation != oldWidget.currentLocation) {
-      _mapController.move(widget.currentLocation!, MAP_DEFAULT_ZOOM.toDouble());
+      _mapController.move(widget.currentLocation!, mapDefaultZoom.toDouble());
     }
   }
 
@@ -79,9 +79,9 @@ class _MapPanelState extends State<MapPanel> {
               mapController: _mapController,
               options: MapOptions(
                 center: center,
-                zoom: MAP_DEFAULT_ZOOM.toDouble(),
+                zoom: mapDefaultZoom.toDouble(),
                 minZoom: 3,
-                maxZoom: MAP_MAX_ZOOM.toDouble(),
+                maxZoom: mapMaxZoom.toDouble(),
               ),
               nonRotatedChildren: [
                 SimpleAttributionWidget(
@@ -93,11 +93,11 @@ class _MapPanelState extends State<MapPanel> {
               ],
               children: [
                 TileLayer(
-                  urlTemplate: MAP_TILE_URL,
+                  urlTemplate: mapTileUrl,
                   userAgentPackageName: 'com.skilllink.app',
                   retinaMode: true,
-                  maxNativeZoom: MAP_MAX_NATIVE_ZOOM,
-                  maxZoom: MAP_MAX_ZOOM.toDouble(),
+                  maxNativeZoom: mapMaxNativeZoom,
+                  maxZoom: mapMaxZoom.toDouble(),
                 ),
                 CircleLayer(circles: [
                   CircleMarker(
