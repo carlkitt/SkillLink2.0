@@ -15,6 +15,82 @@ class ApiService {
     return <Map<String, dynamic>>[]; // TODO: wire real network call
   }
 
+  /// Fetch profile metadata by user id.
+  static Future<Map<String, dynamic>> fetchUserById(String userId) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/$userId');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load user profile (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw Exception('Unexpected user profile response.');
+    }
+
+    final profile = Map<String, dynamic>.from(decoded);
+    if (profile['id'] == null) {
+      profile['id'] = userId;
+    }
+    return profile;
+  }
+
+  /// Fetch posts belonging to a given user.
+  static Future<List<Map<String, dynamic>>> fetchUserPosts(String userId) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/$userId/posts');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load user posts (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw Exception('Unexpected user posts response.');
+    }
+
+    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
+  static Future<void> followUser(String userId) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/$userId/follow');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.post(uri, headers: headers);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to follow user (${response.statusCode}).');
+    }
+  }
+
+  static Future<void> unfollowUser(String userId) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/$userId/follow');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.delete(uri, headers: headers);
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Failed to unfollow user (${response.statusCode}).');
+    }
+  }
+
   /// Fetch nearby posts based on current location, radius, and skill.
   static Future<List<Map<String, dynamic>>> fetchNearbyPosts({
     double lat = 14.5995,

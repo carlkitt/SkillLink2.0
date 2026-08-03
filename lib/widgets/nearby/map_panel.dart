@@ -30,7 +30,8 @@ class _MapPanelState extends State<MapPanel> {
   @override
   void didUpdateWidget(covariant MapPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.currentLocation != null && widget.currentLocation != oldWidget.currentLocation) {
+    if (widget.currentLocation != null &&
+        widget.currentLocation != oldWidget.currentLocation) {
       _mapController.move(widget.currentLocation!, mapDefaultZoom.toDouble());
     }
   }
@@ -39,7 +40,8 @@ class _MapPanelState extends State<MapPanel> {
     return widget.posts
         .where((post) => post['location'] is Map<String, dynamic>)
         .map((post) {
-          final location = (post['location'] as Map<String, dynamic>).cast<String, dynamic>();
+          final location = (post['location'] as Map<String, dynamic>)
+              .cast<String, dynamic>();
           final lat = (location['lat'] as num?)?.toDouble();
           final lng = (location['lng'] as num?)?.toDouble();
           if (lat == null || lng == null) return null;
@@ -52,7 +54,11 @@ class _MapPanelState extends State<MapPanel> {
                 color: const Color(0xFF534AB7),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(TablerIcons.location, color: Colors.white, size: 18),
+              child: const Icon(
+                TablerIcons.location,
+                color: Colors.white,
+                size: 18,
+              ),
             ),
           );
         })
@@ -99,36 +105,46 @@ class _MapPanelState extends State<MapPanel> {
                   maxNativeZoom: mapMaxNativeZoom,
                   maxZoom: mapMaxZoom.toDouble(),
                 ),
-                CircleLayer(circles: [
-                  CircleMarker(
-                    point: center,
-                    radius: circleRadiusMeters,
-                    useRadiusInMeter: true,
-                    borderColor: const Color.fromRGBO(179, 136, 255, 0.35),
-                    color: const Color.fromRGBO(179, 136, 255, 0.14),
-                    borderStrokeWidth: 2,
-                  ),
-                ]),
-                MarkerLayer(markers: [
-                  Marker(
-                    width: 46,
-                    height: 46,
-                    point: center,
-                    builder: (context) => Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF534AB7),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(TablerIcons.circle, color: Colors.white, size: 22),
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: center,
+                      radius: circleRadiusMeters,
+                      useRadiusInMeter: true,
+                      borderColor: const Color.fromRGBO(179, 136, 255, 0.35),
+                      color: const Color.fromRGBO(179, 136, 255, 0.14),
+                      borderStrokeWidth: 2,
                     ),
-                  ),
-                ]),
+                  ],
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      width: 46,
+                      height: 46,
+                      point: center,
+                      builder: (context) => Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF534AB7),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: const Icon(
+                          TablerIcons.circle,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 if (_postMarkers.isNotEmpty)
                   MarkerClusterLayerWidget(
                     options: MarkerClusterLayerOptions(
                       maxClusterRadius: 80,
                       size: const Size(40, 40),
-                      fitBoundsOptions: const FitBoundsOptions(padding: EdgeInsets.all(30)),
+                      fitBoundsOptions: const FitBoundsOptions(
+                        padding: EdgeInsets.all(30),
+                      ),
                       markers: _postMarkers,
                       builder: (context, markers) {
                         return Container(
@@ -137,7 +153,10 @@ class _MapPanelState extends State<MapPanel> {
                             color: const Color(0xFF534AB7),
                             shape: BoxShape.circle,
                           ),
-                          child: Text(markers.length.toString(), style: const TextStyle(color: Colors.white)),
+                          child: Text(
+                            markers.length.toString(),
+                            style: const TextStyle(color: Colors.white),
+                          ),
                         );
                       },
                     ),
@@ -154,12 +173,22 @@ class _MapPanelState extends State<MapPanel> {
                   borderRadius: BorderRadius.circular(14),
                   onTap: widget.onLocate,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: const [
-                        Icon(TablerIcons.viewport_narrow, color: Colors.white70, size: 18),
+                        Icon(
+                          TablerIcons.viewport_narrow,
+                          color: Colors.white70,
+                          size: 18,
+                        ),
                         SizedBox(width: 8),
-                        Text('Locate me', style: TextStyle(color: Colors.white70)),
+                        Text(
+                          'Locate me',
+                          style: TextStyle(color: Colors.white70),
+                        ),
                       ],
                     ),
                   ),
@@ -170,7 +199,10 @@ class _MapPanelState extends State<MapPanel> {
               bottom: 12,
               left: 12,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: const Color.fromRGBO(13, 12, 20, 0.9),
                   borderRadius: BorderRadius.circular(14),
@@ -178,9 +210,15 @@ class _MapPanelState extends State<MapPanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
-                    Text('Zoom in to see streets & barangays', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(
+                      'Zoom in to see streets & barangays',
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
                     SizedBox(height: 4),
-                    Text('Use the map controls to explore', style: TextStyle(color: Colors.white38, fontSize: 11)),
+                    Text(
+                      'Use the map controls to explore',
+                      style: TextStyle(color: Colors.white38, fontSize: 11),
+                    ),
                   ],
                 ),
               ),
