@@ -40,6 +40,14 @@ class UploadService {
   }
 
   static Future<String> _uploadFile(File file) async {
+    if (AppConfig.cloudinaryUploadUrl.contains('/demo/') ||
+        AppConfig.cloudinaryUploadPreset == 'ml_default' ||
+        AppConfig.cloudinaryUploadUrl.contains('<your-') ||
+        AppConfig.cloudinaryUploadPreset.contains('<your-')) {
+      throw Exception(
+          'Cloudinary upload is not configured. Set AppConfig.cloudinaryUploadUrl and cloudinaryUploadPreset in lib/constants.dart.');
+    }
+
     final request = http.MultipartRequest('POST', Uri.parse(AppConfig.cloudinaryUploadUrl));
     request.fields['upload_preset'] = AppConfig.cloudinaryUploadPreset;
     request.files.add(await http.MultipartFile.fromPath('file', file.path));

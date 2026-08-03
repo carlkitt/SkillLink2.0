@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 import '../constants.dart';
+import '../providers/auth_provider.dart';
 
 class ApiService {
   /// Fetch paginated posts. Replace with real HTTP call.
@@ -105,9 +106,18 @@ class ApiService {
       body['location'] = location;
     }
 
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
     final response = await http.post(
       uri,
-      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      headers: headers,
       body: jsonEncode(body),
     );
 
