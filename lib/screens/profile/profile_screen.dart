@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../providers/auth_provider.dart';
+import '../../screens/profile/edit_profile_screen.dart';
 import '../../services/api_service.dart';
 import '../../widgets/profile/profile_header.dart';
 import '../../widgets/profile/profile_info_cards.dart';
@@ -133,7 +135,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 isFollowing: _isFollowing,
                                 unreadNotifications: user['unreadNotifications'] as int? ?? 0,
                                 pendingRequestsCount: user['pendingRequestsCount'] as int? ?? 0,
-                                onEditProfile: isOwnProfile ? () {} : null,
+                                onEditProfile: isOwnProfile
+                                    ? () async {
+                                        final updated = await Navigator.of(context).push<bool>(
+                                          MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                                        );
+                                        if (updated == true) {
+                                          setState(() => _loadData());
+                                        }
+                                      }
+                                    : null,
                                 onMyRequests: isOwnProfile ? () {} : null,
                                 onShareProfile: () {},
                                 onLogout: isOwnProfile ? () {} : null,
