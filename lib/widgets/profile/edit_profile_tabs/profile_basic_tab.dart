@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../constants.dart';
 import 'profile_photos_tab.dart';
 
 class ProfileBasicTab extends StatelessWidget {
@@ -56,7 +57,7 @@ class ProfileBasicTab extends StatelessWidget {
             prefixText: prefixText,
             prefixStyle: const TextStyle(color: Colors.white54),
             filled: true,
-            fillColor: const Color(0xFF1E1D2A),
+            fillColor: AppColors.surfaceSecondary,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
           ),

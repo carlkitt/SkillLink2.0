@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
+import '../../../constants.dart';
+
 class ProfilePhotosTab extends StatelessWidget {
   final String profilePhotoUrl;
   final String coverPhotoUrl;
@@ -65,7 +67,7 @@ class ProfilePhotosTab extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onPick,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF534AB7),
+                    backgroundColor: AppColors.accentPrimary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   child: const Text('Change photo'),
@@ -80,7 +82,7 @@ class ProfilePhotosTab extends StatelessWidget {
 
   Widget _buildPlaceholder() {
     return Container(
-      color: const Color(0xFF1E1D2A),
+      color: AppColors.surfaceSecondary,
       child: const Center(
         child: Icon(TablerIcons.camera, color: Colors.white24, size: 48),
       ),

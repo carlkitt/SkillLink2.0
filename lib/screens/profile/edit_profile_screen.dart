@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
+import '../../constants.dart';
 import '../../services/api_service.dart';
 import '../../services/upload_service.dart';
 import '../../widgets/profile/profile_completion_bar.dart';
@@ -211,7 +212,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF16151F),
+          backgroundColor: AppColors.surfacePrimary,
           title: const Text('Discard changes?', style: TextStyle(color: Colors.white)),
           content: const Text('You have unsaved changes. Leave without saving?', style: TextStyle(color: Colors.white70)),
           actions: [
@@ -239,9 +240,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D0C14),
+        backgroundColor: AppColors.bgPrimary,
         appBar: AppBar(
-          backgroundColor: const Color(0xFF16151F),
+          backgroundColor: AppColors.surfacePrimary,
           elevation: 0,
           centerTitle: true,
           title: const Text('Edit Profile'),
@@ -313,7 +314,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       borderRadius: BorderRadius.circular(16),
       selectedColor: Colors.white,
       color: Colors.white70,
-      fillColor: const Color(0xFF534AB7),
+      fillColor: AppColors.accentPrimary,
       constraints: const BoxConstraints(minHeight: 42, minWidth: 100),
       children: tabs.map((label) => Text(label)).toList(),
     );

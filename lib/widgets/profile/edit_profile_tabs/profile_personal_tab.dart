@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../constants.dart';
+
 class ProfilePersonalTab extends StatelessWidget {
   final TextEditingController bioController;
   final TextEditingController phoneController;
@@ -44,7 +46,7 @@ class ProfilePersonalTab extends StatelessWidget {
           style: const TextStyle(color: Colors.white),
           decoration: InputDecoration(
             filled: true,
-            fillColor: const Color(0xFF1E1D2A),
+            fillColor: AppColors.surfaceSecondary,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
           ),

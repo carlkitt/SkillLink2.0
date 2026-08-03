@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
+
 class ProfileCompletionBar extends StatelessWidget {
   final int percentage;
 
@@ -23,8 +25,8 @@ class ProfileCompletionBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: percentage / 100,
             minHeight: 10,
-            backgroundColor: const Color(0xFF1E1D2A),
-            valueColor: const AlwaysStoppedAnimation(Color(0xFF534AB7)),
+            backgroundColor: AppColors.surfaceSecondary,
+            valueColor: const AlwaysStoppedAnimation(AppColors.accentPrimary),
           ),
         ),
       ],

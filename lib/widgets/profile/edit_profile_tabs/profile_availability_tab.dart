@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../constants.dart';
+
 class ProfileAvailabilityTab extends StatelessWidget {
   final bool isAvailable;
   final ValueChanged<bool> onAvailabilityChanged;
@@ -18,7 +20,7 @@ class ProfileAvailabilityTab extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E1D2A),
+              color: AppColors.surfaceSecondary,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -35,7 +37,7 @@ class ProfileAvailabilityTab extends StatelessWidget {
                   value: isAvailable,
                   onChanged: onAvailabilityChanged,
                   title: const Text('Available for work', style: TextStyle(color: Colors.white)),
-                  activeColor: const Color(0xFF534AB7),
+                  activeColor: AppColors.accentPrimary,
                   contentPadding: EdgeInsets.zero,
                 ),
               ],

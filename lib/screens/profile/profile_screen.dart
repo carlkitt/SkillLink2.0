@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../screens/profile/edit_profile_screen.dart';
 import '../../services/api_service.dart';
@@ -76,7 +77,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0C14),
+      backgroundColor: AppColors.bgPrimary,
       body: SafeArea(
         child: FutureBuilder<Map<String, dynamic>>(
           future: _profileFuture,
@@ -140,8 +141,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         final updated = await Navigator.of(context).push<bool>(
                                           MaterialPageRoute(builder: (_) => const EditProfileScreen()),
                                         );
-                                        if (updated == true) {
-                                          _loadData();
+                                        if (updated == true && mounted) {
+                                          setState(_loadData);
                                         }
                                       }
                                     : null,

@@ -1,15 +1,9 @@
 const mongoose = require('mongoose');
 
-function _normalizeTextField(value) {
-  if (value == null) {
-    return undefined;
-  }
+const { normalizePhone } = require('../utils/phone');
 
-  const normalized = String(value).trim();
-  if (normalized.length === 0) {
-    return undefined;
-  }
-  return normalized;
+function _normalizeTextField(value) {
+  return String(value ?? '').trim();
 }
 
 function _normalizeArrayField(value) {
@@ -72,24 +66,25 @@ async function getCurrentUser(req, res, deps = {}) {
 }
 
 function _buildUpdates(body) {
-  const name = _normalizeTextField(body.name);
-  const username = _normalizeTextField(body.username);
-  const email = _normalizeTextField(body.email);
-  const phone = _normalizeTextField(body.phone);
-  const avatarUrl = _normalizeTextField(body.avatarUrl);
-  const coverUrl = _normalizeTextField(body.coverUrl);
-  const bio = _normalizeTextField(body.bio);
-  const location = _normalizeTextField(body.location);
-  const education = _normalizeTextField(body.education);
-  const work = _normalizeTextField(body.work);
-  const skills = _normalizeArrayField(body.skills);
-  const interests = _normalizeArrayField(body.interests);
+  const name = body.hasOwnProperty('name') ? _normalizeTextField(body.name) : undefined;
+  const username = body.hasOwnProperty('username') ? _normalizeTextField(body.username) : undefined;
+  const email = body.hasOwnProperty('email') ? _normalizeTextField(body.email) : undefined;
+  const rawPhone = body.hasOwnProperty('phone') ? _normalizeTextField(body.phone) : undefined;
+  const phone = rawPhone === undefined ? undefined : normalizePhone(rawPhone);
+  const avatarUrl = body.hasOwnProperty('avatarUrl') ? _normalizeTextField(body.avatarUrl) : undefined;
+  const coverUrl = body.hasOwnProperty('coverUrl') ? _normalizeTextField(body.coverUrl) : undefined;
+  const bio = body.hasOwnProperty('bio') ? _normalizeTextField(body.bio) : undefined;
+  const location = body.hasOwnProperty('location') ? _normalizeTextField(body.location) : undefined;
+  const education = body.hasOwnProperty('education') ? _normalizeTextField(body.education) : undefined;
+  const work = body.hasOwnProperty('work') ? _normalizeTextField(body.work) : undefined;
+  const skills = body.hasOwnProperty('skills') ? _normalizeArrayField(body.skills) : undefined;
+  const interests = body.hasOwnProperty('interests') ? _normalizeArrayField(body.interests) : undefined;
 
   const updates = {};
   if (name !== undefined) updates.name = name;
   if (username !== undefined) updates.username = username;
   if (email !== undefined) updates.email = email;
-  if (phone !== undefined) updates.phone = phone;
+  if (body.hasOwnProperty('phone')) updates.phone = phone;
   if (avatarUrl !== undefined) updates.avatarUrl = avatarUrl;
   if (coverUrl !== undefined) updates.coverUrl = coverUrl;
   if (bio !== undefined) updates.bio = bio;
@@ -99,7 +94,7 @@ function _buildUpdates(body) {
   if (skills !== undefined) updates.skills = skills;
   if (interests !== undefined) updates.interests = interests;
 
-  return { updates, username, email, phone };
+  return { updates, username, email, phone, rawPhone };
 }
 
 async function updateCurrentUser(req, res, deps = {}) {
@@ -108,7 +103,11 @@ async function updateCurrentUser(req, res, deps = {}) {
     const userId = req.user.sub;
     const body = req.body || {};
 
-    const { updates, username, email, phone } = _buildUpdates(body);
+    const { updates, username, email, phone, rawPhone } = _buildUpdates(body);
+    if (body.hasOwnProperty('phone') && rawPhone !== undefined && phone === null) {
+      return res.status(400).json({ message: 'Invalid Philippine phone number format.' });
+    }
+
     if (Object.keys(updates).length === 0) {
       const user = await UserModel.findById(userId).select('-password').lean().exec();
       if (!user) {
@@ -118,9 +117,9 @@ async function updateCurrentUser(req, res, deps = {}) {
     }
 
     const conflictQueries = [
-      ...(username ? [{ username }] : []),
-      ...(email ? [{ email }] : []),
-      ...(phone ? [{ phone }] : [])
+      ...(username !== undefined ? [{ username }] : []),
+      ...(email !== undefined ? [{ email }] : []),
+      ...(phone !== undefined ? [{ phone }] : [])
     ];
 
     if (conflictQueries.length > 0) {
