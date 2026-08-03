@@ -7,7 +7,7 @@ class RequestCard extends StatefulWidget {
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
 
-  const RequestCard({Key? key, required this.data, this.onAccept, this.onDecline}) : super(key: key);
+  const RequestCard({super.key, required this.data, this.onAccept, this.onDecline});
 
   @override
   State<RequestCard> createState() => _RequestCardState();
@@ -51,7 +51,7 @@ class _RequestCardState extends State<RequestCard> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(name ?? 'Unknown', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          child: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                         ),
                         const SizedBox(width: 8),
                         Container(
@@ -78,7 +78,7 @@ class _RequestCardState extends State<RequestCard> {
                   children: [
                     const Icon(TablerIcons.file_text, size: 14, color: AppColors.accentPrimary),
                     const SizedBox(width: 6),
-                    Text(postTitle ?? 'Post', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(postTitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               ),

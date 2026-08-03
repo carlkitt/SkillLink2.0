@@ -26,6 +26,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   int _hiresFetchVersion = 0;
   String? _applicationsError;
   String? _hireRequestsError;
+  bool _pendingReload = false;
 
   @override
   void initState() {
@@ -35,7 +36,12 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   }
 
   Future<void> _loadAll() async {
-    if (_isLoading) return;
+    if (_isLoading) {
+      _pendingReload = true;
+      return;
+    }
+
+    _pendingReload = false;
     final localAppVer = ++_appsFetchVersion;
     final localHireVer = ++_hiresFetchVersion;
     final requestedAppStatus = _applicationStatus;
@@ -84,9 +90,13 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to refresh hire requests.')));
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
 
-    if (mounted) setState(() => _isLoading = false);
+    if (_pendingReload) {
+      await _loadAll();
+    }
   }
 
   Future<void> _updateHireStatus(String requestId, String status) async {
@@ -171,7 +181,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                 onApplicationStatusChanged: (s) async {
                   final previous = _applicationStatus;
                   final localVer = ++_appsFetchVersion;
-                  if (mounted) setState(() => _applicationStatus = s);
+                  if (mounted) setState(() {
+                    _applicationStatus = s;
+                    _applicationsError = null;
+                  });
                   try {
                     final apps = await ApiService.fetchApplications(status: s);
                     if (localVer != _appsFetchVersion) return; // superseded
@@ -189,7 +202,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                 onHireStatusChanged: (s) async {
                   final previous = _hireStatus;
                   final localVer = ++_hiresFetchVersion;
-                  if (mounted) setState(() => _hireStatus = s);
+                  if (mounted) setState(() {
+                    _hireStatus = s;
+                    _hireRequestsError = null;
+                  });
                   try {
                     final hires = await ApiService.fetchHireRequests(status: s);
                     if (localVer != _hiresFetchVersion) return; // superseded
