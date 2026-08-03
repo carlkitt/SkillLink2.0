@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
@@ -20,6 +22,7 @@ class MessagesScreen extends StatefulWidget {
 class _MessagesScreenState extends State<MessagesScreen> {
   late final ConversationProvider _provider;
   late CallService _callService;
+  bool _callServiceReady = false;
   final TextEditingController _composerController = TextEditingController();
 
   @override
@@ -34,12 +37,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
   void dispose() {
     _composerController.dispose();
     _provider.dispose();
-    _callService.dispose();
+    if (_callServiceReady) {
+      unawaited(_callService.dispose());
+    }
     super.dispose();
   }
 
   Future<void> _setupCallService() async {
+    if (_callServiceReady) {
+      await _callService.dispose();
+    }
+
     _callService = CallService(signalingService: WebSocketService());
+    _callServiceReady = true;
     await _callService.init();
     _callService.onEnded = () {};
     _callService.onCancelled = () {};
@@ -53,7 +63,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final selectedConversation = _provider.selectedConversation;
     if (selectedConversation == null) return;
 
-    await _callService.startCall(selectedConversation.id, type);
+    try {
+      await _callService.startCall(selectedConversation.id, type);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to start the call. Please try again.'),
+        ),
+      );
+      await _setupCallService();
+      return;
+    }
+
     if (!mounted) return;
 
     await Navigator.of(context).push(
@@ -96,13 +118,15 @@ class _MessagesScreenState extends State<MessagesScreen> {
                           color: const Color(0xFF16151F),
                           child: ConversationList(
                             conversations: _provider.filteredConversations,
-                            selectedConversationId: _provider.selectedConversationId,
+                            selectedConversationId:
+                                _provider.selectedConversationId,
                             searchQuery: _provider.searchQuery,
                             activeFilter: _provider.activeFilter,
                             isLoading: _provider.isLoadingConversations,
                             onSearchChanged: _provider.updateSearchQuery,
                             onFilterChanged: _provider.updateFilter,
-                            onConversationSelected: _provider.selectConversation,
+                            onConversationSelected:
+                                _provider.selectConversation,
                           ),
                         )
                       : _buildMobileChatView(selectedConversation);
@@ -116,7 +140,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         color: const Color(0xFF16151F),
                         child: ConversationList(
                           conversations: _provider.filteredConversations,
-                          selectedConversationId: _provider.selectedConversationId,
+                          selectedConversationId:
+                              _provider.selectedConversationId,
                           searchQuery: _provider.searchQuery,
                           activeFilter: _provider.activeFilter,
                           isLoading: _provider.isLoadingConversations,
@@ -129,13 +154,19 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     const VerticalDivider(width: 1, color: Color(0xFF292636)),
                     Expanded(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
                         color: const Color(0xFF0D0C14),
                         child: selectedConversation == null
                             ? const Center(
                                 child: Text(
                                   'Select a conversation to begin',
-                                  style: TextStyle(color: Colors.white70, fontSize: 16),
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 16,
+                                  ),
                                 ),
                               )
                             : Column(
@@ -143,27 +174,42 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                 children: [
                                   _buildHeader(selectedConversation),
                                   const SizedBox(height: 14),
-                                  if (selectedConversation.hireRequests.isNotEmpty)
+                                  if (selectedConversation
+                                      .hireRequests
+                                      .isNotEmpty)
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: SizedBox(
                                         width: 320,
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                                          children: selectedConversation.hireRequests
-                                              .map((request) => Padding(
-                                                    padding: const EdgeInsets.only(bottom: 12.0),
-                                                    child: HireRequestCard(request: request),
-                                                  ))
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: selectedConversation
+                                              .hireRequests
+                                              .map(
+                                                (request) => Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        bottom: 12.0,
+                                                      ),
+                                                  child: HireRequestCard(
+                                                    request: request,
+                                                  ),
+                                                ),
+                                              )
                                               .toList(),
                                         ),
                                       ),
                                     ),
-                                  if (selectedConversation.applicationRequest != null)
+                                  if (selectedConversation.applicationRequest !=
+                                      null)
                                     Padding(
-                                      padding: const EdgeInsets.only(bottom: 16),
+                                      padding: const EdgeInsets.only(
+                                        bottom: 16,
+                                      ),
                                       child: ApplicationSentCard(
-                                        request: selectedConversation.applicationRequest!,
+                                        request: selectedConversation
+                                            .applicationRequest!,
                                       ),
                                     ),
                                   Expanded(
@@ -174,8 +220,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                       ),
                                       padding: const EdgeInsets.all(16),
                                       child: _provider.isLoadingMessages
-                                          ? const Center(child: CircularProgressIndicator())
-                                          : _buildMessageThread(selectedConversation),
+                                          ? const Center(
+                                              child:
+                                                  CircularProgressIndicator(),
+                                            )
+                                          : _buildMessageThread(
+                                              selectedConversation,
+                                            ),
                                     ),
                                   ),
                                   const SizedBox(height: 12),
@@ -210,7 +261,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
             children: [
               Text(
                 conversation.name,
-                style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
@@ -238,7 +293,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
     );
   }
 
-  Widget _buildHeaderAction({required IconData icon, required String label, required VoidCallback onTap}) {
+  Widget _buildHeaderAction({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -253,7 +312,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
             child: Icon(icon, color: Colors.white70, size: 18),
           ),
           const SizedBox(height: 4),
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 11),
+          ),
         ],
       ),
     );
@@ -294,7 +356,11 @@ class _MessagesScreenState extends State<MessagesScreen> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   padding: const EdgeInsets.all(10),
-                  child: const Icon(TablerIcons.arrow_left, color: Colors.white70, size: 18),
+                  child: const Icon(
+                    TablerIcons.arrow_left,
+                    color: Colors.white70,
+                    size: 18,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -314,16 +380,20 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: conversation.hireRequests
-                        .map((request) => Padding(
-                              padding: const EdgeInsets.only(bottom: 12.0),
-                              child: HireRequestCard(request: request),
-                            ))
+                        .map(
+                          (request) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12.0),
+                            child: HireRequestCard(request: request),
+                          ),
+                        )
                         .toList(),
                   ),
                 if (conversation.applicationRequest != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: ApplicationSentCard(request: conversation.applicationRequest!),
+                    child: ApplicationSentCard(
+                      request: conversation.applicationRequest!,
+                    ),
                   ),
                 Expanded(
                   child: Container(
@@ -391,9 +461,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 color: const Color(0xFF534AB7),
               ),
               padding: const EdgeInsets.all(12),
-              child: const Icon(TablerIcons.arrow_right, color: Colors.white, size: 18),
+              child: const Icon(
+                TablerIcons.arrow_right,
+                color: Colors.white,
+                size: 18,
+              ),
             ),
-          )
+          ),
         ],
       ),
     );

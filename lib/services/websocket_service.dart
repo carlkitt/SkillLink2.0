@@ -1,14 +1,20 @@
 import 'dart:async';
 
 class WebSocketService {
-  final StreamController<Map<String, dynamic>> _messageController = StreamController.broadcast();
-  final StreamController<Map<String, dynamic>> _presenceController = StreamController.broadcast();
-  final StreamController<Map<String, dynamic>> _readReceiptController = StreamController.broadcast();
-  final StreamController<Map<String, dynamic>> _callController = StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _messageController =
+      StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _presenceController =
+      StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _readReceiptController =
+      StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _callController =
+      StreamController.broadcast();
 
   Stream<Map<String, dynamic>> get messages => _messageController.stream;
-  Stream<Map<String, dynamic>> get presenceUpdates => _presenceController.stream;
-  Stream<Map<String, dynamic>> get readReceipts => _readReceiptController.stream;
+  Stream<Map<String, dynamic>> get presenceUpdates =>
+      _presenceController.stream;
+  Stream<Map<String, dynamic>> get readReceipts =>
+      _readReceiptController.stream;
   Stream<Map<String, dynamic>> get callEvents => _callController.stream;
 
   void connect(String token) {
@@ -28,10 +34,17 @@ class WebSocketService {
   }
 
   void dispose() {
-    _messageController.close();
-    _presenceController.close();
-    _readReceiptController.close();
-    _callController.close();
+    if (!_messageController.isClosed) {
+      _messageController.close();
+    }
+    if (!_presenceController.isClosed) {
+      _presenceController.close();
+    }
+    if (!_readReceiptController.isClosed) {
+      _readReceiptController.close();
+    }
+    if (!_callController.isClosed) {
+      _callController.close();
+    }
   }
 }
-

@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
+import '../../constants.dart';
 import '../../providers/conversation_provider.dart';
 import '../../services/call_service.dart';
 
@@ -9,7 +12,12 @@ class CallScreen extends StatefulWidget {
   final CallType callType;
   final CallService callService;
 
-  const CallScreen({super.key, required this.conversation, required this.callType, required this.callService});
+  const CallScreen({
+    super.key,
+    required this.conversation,
+    required this.callType,
+    required this.callService,
+  });
 
   @override
   State<CallScreen> createState() => _CallScreenState();
@@ -18,6 +26,8 @@ class CallScreen extends StatefulWidget {
 class _CallScreenState extends State<CallScreen> {
   late CallService _callService;
   late String _statusText;
+  bool _hasPopped = false;
+  bool _isEndingCall = false;
 
   @override
   void initState() {
@@ -59,14 +69,33 @@ class _CallScreenState extends State<CallScreen> {
     };
   }
 
-  void _handleCallEnded() {
-    if (!mounted) return;
+  void _dismissCall() {
+    if (_hasPopped || !mounted) return;
+    _hasPopped = true;
     Navigator.of(context).pop();
   }
 
-  void _endCall() async {
-    await _callService.hangUp(widget.conversation.id);
-    if (mounted) Navigator.of(context).pop();
+  void _handleCallEnded() {
+    if (_isEndingCall) return;
+    _dismissCall();
+  }
+
+  Future<void> _endCall() async {
+    if (_hasPopped || _isEndingCall) return;
+    _isEndingCall = true;
+
+    try {
+      if (_callService.state == CallState.ringing ||
+          _callService.state == CallState.connecting) {
+        await _callService.cancelCall(widget.conversation.id);
+      } else {
+        await _callService.hangUp(widget.conversation.id);
+      }
+    } catch (_) {
+      // Fall through so the UI still dismisses even if signaling fails.
+    }
+
+    _dismissCall();
   }
 
   @override
@@ -88,23 +117,31 @@ class _CallScreenState extends State<CallScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0D0C14),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildTopBar(),
-                Expanded(child: _buildBody()),
-                _buildControlRow(),
-                const SizedBox(height: 20),
-                _buildEndCallButton(),
-                const SizedBox(height: 24),
-              ],
-            ),
-          ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          unawaited(_endCall());
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bgPrimary,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildTopBar(),
+                  Expanded(child: _buildBody()),
+                  _buildControlRow(),
+                  const SizedBox(height: 20),
+                  _buildEndCallButton(),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -116,20 +153,28 @@ class _CallScreenState extends State<CallScreen> {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: () => unawaited(_endCall()),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF1E1D2A),
+                color: AppColors.surfaceSecondary,
                 borderRadius: BorderRadius.circular(14),
               ),
               padding: const EdgeInsets.all(10),
-              child: const Icon(Icons.keyboard_arrow_down, color: Colors.white70, size: 20),
+              child: const Icon(
+                TablerIcons.chevron_down,
+                color: Colors.white70,
+                size: 20,
+              ),
             ),
           ),
           const Expanded(child: SizedBox()),
           Text(
             widget.callType == CallType.voice ? 'Voice Call' : 'Video Call',
-            style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const Expanded(child: SizedBox()),
           const SizedBox(width: 44),
@@ -146,7 +191,11 @@ class _CallScreenState extends State<CallScreen> {
         const SizedBox(height: 18),
         Text(
           widget.conversation.name,
-          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
@@ -165,7 +214,7 @@ class _CallScreenState extends State<CallScreen> {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: const RadialGradient(
-            colors: [Color(0xFF6B5DD9), Color(0x00000000)],
+            colors: [AppColors.accentPrimary, Color(0x00000000)],
             radius: 0.8,
           ),
         ),
@@ -175,8 +224,8 @@ class _CallScreenState extends State<CallScreen> {
             height: 118,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: const Color(0xFF16151F),
-              border: Border.all(color: const Color(0xFF534AB7), width: 2),
+              color: AppColors.surfacePrimary,
+              border: Border.all(color: AppColors.accentPrimary, width: 2),
               image: DecorationImage(
                 image: NetworkImage(widget.conversation.avatarUrl),
                 fit: BoxFit.cover,
@@ -196,14 +245,18 @@ class _CallScreenState extends State<CallScreen> {
         children: [
           _buildControlButton(TablerIcons.microphone, 'Mute', onTap: () {}),
           _buildControlButton(TablerIcons.volume, 'Speaker', onTap: () {}),
-          _buildControlButton(Icons.dialpad, 'Keypad', onTap: () {}),
+          _buildControlButton(TablerIcons.letter_case, 'Keypad', onTap: () {}),
           _buildControlButton(TablerIcons.dots, 'More', onTap: () {}),
         ],
       ),
     );
   }
 
-  Widget _buildControlButton(IconData icon, String label, {required VoidCallback onTap}) {
+  Widget _buildControlButton(
+    IconData icon,
+    String label, {
+    required VoidCallback onTap,
+  }) {
     return Column(
       children: [
         GestureDetector(
@@ -212,14 +265,17 @@ class _CallScreenState extends State<CallScreen> {
             width: 58,
             height: 58,
             decoration: BoxDecoration(
-              color: const Color(0xFF1E1D2A),
+              color: AppColors.surfaceSecondary,
               borderRadius: BorderRadius.circular(18),
             ),
             child: Icon(icon, color: Colors.white70, size: 22),
           ),
         ),
         const SizedBox(height: 8),
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
       ],
     );
   }
@@ -242,7 +298,7 @@ class _CallScreenState extends State<CallScreen> {
               ),
             ],
           ),
-          child: const Icon(Icons.phone, color: Colors.white, size: 28),
+          child: const Icon(TablerIcons.phone, color: Colors.white, size: 28),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 import 'websocket_service.dart';
 
 enum CallType { voice, video }
+
 enum CallState { idle, ringing, connecting, connected, failed, ended }
 
 typedef CallEventCallback = void Function(Map<String, dynamic> payload);
@@ -38,7 +39,9 @@ class CallService {
 
   Future<void> init() async {
     signalingService.connect('');
-    _signalingSubscription = signalingService.callEvents.listen(_handleSignalingMessage);
+    _signalingSubscription = signalingService.callEvents.listen(
+      _handleSignalingMessage,
+    );
   }
 
   Future<void> startCall(String conversationId, CallType type) async {
@@ -64,11 +67,16 @@ class CallService {
       onInitiated?.call();
     } catch (_) {
       _updateState(CallState.failed);
+      await _cleanup();
       rethrow;
     }
   }
 
-  Future<void> answerCall(String conversationId, String sdp, CallType type) async {
+  Future<void> answerCall(
+    String conversationId,
+    String sdp,
+    CallType type,
+  ) async {
     callType = type;
     _updateState(CallState.connecting);
     await _createLocalStream(type);
@@ -174,35 +182,42 @@ class CallService {
 
     switch (type) {
       case 'call_offer':
+        _updateState(CallState.ringing);
         onIncoming?.call(message);
         break;
       case 'call_answer':
         final sdp = message['sdp'] as String?;
         if (sdp != null && _peerConnection != null) {
-          await _peerConnection!.setRemoteDescription(RTCSessionDescription(sdp, 'answer'));
+          await _peerConnection!.setRemoteDescription(
+            RTCSessionDescription(sdp, 'answer'),
+          );
           _updateState(CallState.connected);
         }
         break;
       case 'ice_candidate':
         final candidateData = message['candidate'] as Map<String, dynamic>?;
         if (candidateData != null && _peerConnection != null) {
+          final mLineIndex = (candidateData['sdpMLineIndex'] as num?)?.toInt();
           final candidate = RTCIceCandidate(
             candidateData['candidate'] as String?,
             candidateData['sdpMid'] as String?,
-            candidateData['sdpMLineIndex'] as int?,
+            mLineIndex,
           );
           await _peerConnection!.addCandidate(candidate);
         }
         break;
       case 'call_hangup':
+        _updateState(CallState.ended);
         onEnded?.call();
         await _cleanup();
         break;
       case 'call_cancelled':
+        _updateState(CallState.ended);
         onCancelled?.call();
         await _cleanup();
         break;
       case 'call_rejected':
+        _updateState(CallState.ended);
         onRejected?.call();
         await _cleanup();
         break;
@@ -227,7 +242,6 @@ class CallService {
   Future<void> dispose() async {
     await _signalingSubscription?.cancel();
     await _cleanup();
-    signalingService.disconnect();
+    signalingService.dispose();
   }
 }
-
