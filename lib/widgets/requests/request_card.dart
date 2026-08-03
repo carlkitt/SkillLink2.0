@@ -76,7 +76,7 @@ class _RequestCardState extends State<RequestCard> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   children: [
-                    const Icon(TablerIcons.bullhorn, size: 14, color: AppColors.accentPrimary),
+                    const Icon(TablerIcons.file_text, size: 14, color: AppColors.accentPrimary),
                     const SizedBox(width: 6),
                     Text(postTitle ?? 'Post', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   ],

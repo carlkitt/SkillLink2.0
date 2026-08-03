@@ -315,7 +315,7 @@ class ApiService {
 
     final response = await http.get(uri, headers: headers);
     if (response.statusCode != 200) {
-      throw Exception('Failed to load applications (${response.statusCode}): ${response.body}');
+      throw Exception('Failed to load applications (${response.statusCode}).');
     }
 
     dynamic decoded;
@@ -354,7 +354,7 @@ class ApiService {
 
     final response = await http.get(uri, headers: headers);
     if (response.statusCode != 200) {
-      throw Exception('Failed to load hire requests (${response.statusCode}): ${response.body}');
+      throw Exception('Failed to load hire requests (${response.statusCode}).');
     }
 
     dynamic decoded;
@@ -396,7 +396,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to update request status (${response.statusCode}): ${response.body}');
+      throw Exception('Failed to update request status (${response.statusCode}).');
     }
 
     dynamic decoded;

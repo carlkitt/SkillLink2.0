@@ -24,6 +24,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   bool _isLoading = false;
   int _appsFetchVersion = 0;
   int _hiresFetchVersion = 0;
+  String? _applicationsError;
+  String? _hireRequestsError;
 
   @override
   void initState() {
@@ -33,24 +35,57 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   }
 
   Future<void> _loadAll() async {
-    if (mounted) setState(() => _isLoading = true);
+    if (_isLoading) return;
+    final localAppVer = ++_appsFetchVersion;
+    final localHireVer = ++_hiresFetchVersion;
+    final requestedAppStatus = _applicationStatus;
+    final requestedHireStatus = _hireStatus;
+    if (mounted) {
+      setState(() {
+        _isLoading = true;
+        _applicationsError = null;
+        _hireRequestsError = null;
+      });
+    }
+
     try {
-      final apps = await ApiService.fetchApplications(status: _applicationStatus);
-      final hires = await ApiService.fetchHireRequests(status: _hireStatus);
-      if (mounted) {
+      final apps = await ApiService.fetchApplications(status: requestedAppStatus);
+      if (mounted && localAppVer == _appsFetchVersion && requestedAppStatus == _applicationStatus) {
         setState(() {
           _applications = apps;
-          _hireRequests = hires;
+          _applicationsError = null;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && localAppVer == _appsFetchVersion && requestedAppStatus == _applicationStatus) {
         setState(() {
-          _applications = [];
-          _hireRequests = [];
+          _applicationsError = 'Failed to load applications.';
         });
       }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to refresh applications.')));
+      }
     }
+
+    try {
+      final hires = await ApiService.fetchHireRequests(status: requestedHireStatus);
+      if (mounted && localHireVer == _hiresFetchVersion && requestedHireStatus == _hireStatus) {
+        setState(() {
+          _hireRequests = hires;
+          _hireRequestsError = null;
+        });
+      }
+    } catch (_) {
+      if (mounted && localHireVer == _hiresFetchVersion && requestedHireStatus == _hireStatus) {
+        setState(() {
+          _hireRequestsError = 'Failed to load hire requests.';
+        });
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to refresh hire requests.')));
+      }
+    }
+
     if (mounted) setState(() => _isLoading = false);
   }
 
@@ -140,7 +175,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                   try {
                     final apps = await ApiService.fetchApplications(status: s);
                     if (localVer != _appsFetchVersion) return; // superseded
-                    if (mounted) setState(() => _applications = apps);
+                    if (mounted) setState(() {
+                      _applications = apps;
+                      _applicationsError = null;
+                    });
                   } catch (e) {
                     if (mounted) {
                       setState(() => _applicationStatus = previous);
@@ -155,7 +193,10 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                   try {
                     final hires = await ApiService.fetchHireRequests(status: s);
                     if (localVer != _hiresFetchVersion) return; // superseded
-                    if (mounted) setState(() => _hireRequests = hires);
+                    if (mounted) setState(() {
+                      _hireRequests = hires;
+                      _hireRequestsError = null;
+                    });
                   } catch (e) {
                     if (mounted) {
                       setState(() => _hireStatus = previous);
@@ -171,8 +212,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                   : TabBarView(
                       controller: _tabController,
                       children: [
-                        _buildList(_applications, 'No applications for this filter.'),
-                        _buildList(_hireRequests, 'No hire requests for this filter.'),
+                        _buildList(_applications, 'No applications for this filter.', _applicationsError),
+                        _buildList(_hireRequests, 'No hire requests for this filter.', _hireRequestsError),
                       ],
                     ),
             ),
@@ -182,15 +223,19 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
     );
   }
 
-  Widget _buildList(List<Map<String, dynamic>> items, String emptyText) {
+  Widget _buildList(List<Map<String, dynamic>> items, String emptyText, String? errorText) {
     if (items.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(TablerIcons.inbox, size: 48, color: Colors.white24),
+            Icon(errorText != null ? TablerIcons.alert_circle : TablerIcons.inbox, size: 48, color: Colors.white24),
             const SizedBox(height: 12),
-            Text(emptyText, style: const TextStyle(color: Colors.white70)),
+            Text(
+              errorText ?? emptyText,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
             const SizedBox(height: 8),
             OutlinedButton(onPressed: _loadAll, child: const Text('Refresh')),
           ],
