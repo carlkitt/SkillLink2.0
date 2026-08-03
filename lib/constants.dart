@@ -6,4 +6,6 @@ const int mapMaxZoom = 19;
 class AppConfig {
   static const String backendBaseUrl = 'https://example.com/api';
   static const String signalingBaseUrl = 'https://example.com';
+  static const String cloudinaryUploadUrl = 'https://api.cloudinary.com/v1_1/demo/image/upload';
+  static const String cloudinaryUploadPreset = 'ml_default';
 }

@@ -84,4 +84,42 @@ class ApiService {
     await Future.delayed(const Duration(milliseconds: 200));
     return <Map<String, dynamic>>[]; // TODO: wire real network call
   }
+
+  /// Create a new post with optional location and uploaded image URLs.
+  static Future<Map<String, dynamic>> createPost({
+    required String type,
+    required List<String> tags,
+    required String message,
+    List<String> imageUrls = const [],
+    Map<String, double>? location,
+  }) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/posts');
+    final body = {
+      'type': type,
+      'tags': tags,
+      'message': message,
+      'images': imageUrls,
+    };
+
+    if (location != null) {
+      body['location'] = location;
+    }
+
+    final response = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to create post (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Unexpected create post response.');
+    }
+
+    return decoded;
+  }
 }
