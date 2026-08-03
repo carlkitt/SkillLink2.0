@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
 import '../../providers/conversation_provider.dart';
+import '../../services/call_service.dart';
+import '../../services/websocket_service.dart';
 import '../../widgets/messages/application_sent_card.dart';
 import '../../widgets/messages/chat_bubble.dart';
 import '../../widgets/messages/conversation_list.dart';
 import '../../widgets/messages/hire_request_card.dart';
+import '../call/call_screen.dart';
 
 class MessagesScreen extends StatefulWidget {
-  const MessagesScreen({Key? key}) : super(key: key);
+  const MessagesScreen({super.key});
 
   @override
   State<MessagesScreen> createState() => _MessagesScreenState();
@@ -16,6 +19,7 @@ class MessagesScreen extends StatefulWidget {
 
 class _MessagesScreenState extends State<MessagesScreen> {
   late final ConversationProvider _provider;
+  late CallService _callService;
   final TextEditingController _composerController = TextEditingController();
 
   @override
@@ -23,13 +27,47 @@ class _MessagesScreenState extends State<MessagesScreen> {
     super.initState();
     _provider = ConversationProvider();
     _provider.loadConversations();
+    _setupCallService();
   }
 
   @override
   void dispose() {
     _composerController.dispose();
     _provider.dispose();
+    _callService.dispose();
     super.dispose();
+  }
+
+  Future<void> _setupCallService() async {
+    _callService = CallService(signalingService: WebSocketService());
+    await _callService.init();
+    _callService.onEnded = () {};
+    _callService.onCancelled = () {};
+    _callService.onRejected = () {};
+    _callService.onIncoming = (payload) {};
+    _callService.onIceCandidate = (_) {};
+    _callService.onStateChanged = (_) {};
+  }
+
+  Future<void> _launchCall(CallType type) async {
+    final selectedConversation = _provider.selectedConversation;
+    if (selectedConversation == null) return;
+
+    await _callService.startCall(selectedConversation.id, type);
+    if (!mounted) return;
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => CallScreen(
+          conversation: selectedConversation,
+          callType: type,
+          callService: _callService,
+        ),
+      ),
+    );
+    if (!mounted) return;
+
+    await _setupCallService();
   }
 
   void _sendMessage() {
@@ -183,23 +221,41 @@ class _MessagesScreenState extends State<MessagesScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        _buildHeaderAction(TablerIcons.phone),
+        _buildHeaderAction(
+          icon: TablerIcons.phone,
+          label: 'Voice',
+          onTap: () => _launchCall(CallType.voice),
+        ),
         const SizedBox(width: 10),
-        _buildHeaderAction(TablerIcons.video),
+        _buildHeaderAction(
+          icon: TablerIcons.video,
+          label: 'Video',
+          onTap: () => _launchCall(CallType.video),
+        ),
         const SizedBox(width: 10),
-        _buildHeaderAction(TablerIcons.dots),
+        _buildHeaderAction(icon: TablerIcons.dots, label: 'More', onTap: () {}),
       ],
     );
   }
 
-  Widget _buildHeaderAction(IconData icon) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E1D2A),
-        borderRadius: BorderRadius.circular(14),
+  Widget _buildHeaderAction({required IconData icon, required String label, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E1D2A),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            padding: const EdgeInsets.all(10),
+            child: Icon(icon, color: Colors.white70, size: 18),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        ],
       ),
-      padding: const EdgeInsets.all(10),
-      child: Icon(icon, color: Colors.white70, size: 18),
     );
   }
 
