@@ -44,7 +44,7 @@ class _CommentComposerState extends State<CommentComposer> {
       if (mounted) {
         _controller.clear();
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -52,6 +52,7 @@ class _CommentComposerState extends State<CommentComposer> {
           ),
         );
       }
+      debugPrint('Comment submission failed: $error\n$stackTrace');
     } finally {
       if (mounted) {
         setState(() => _submitting = false);

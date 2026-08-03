@@ -434,6 +434,13 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> createComment(String postId, String text) async {
+    if (postId.trim().isEmpty) {
+      throw ArgumentError('Post id cannot be empty.');
+    }
+    if (text.trim().isEmpty) {
+      throw ArgumentError('Comment text cannot be empty.');
+    }
+
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/posts/$postId/comments');
     final headers = {
       'Content-Type': 'application/json',
@@ -444,27 +451,34 @@ class ApiService {
       headers['Authorization'] = 'Bearer $authToken';
     }
 
-    final response = await http.post(
-      uri,
-      headers: headers,
-      body: jsonEncode({'text': text}),
-    );
+    try {
+      final response = await http.post(
+        uri,
+        headers: headers,
+        body: jsonEncode({'text': text}),
+      );
 
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Failed to create comment (${response.statusCode}).');
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception('Failed to create comment (${response.statusCode}).');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        throw Exception('Unexpected create comment response.');
+      }
+
+      return Map<String, dynamic>.from(decoded);
+    } catch (error) {
+      throw Exception('Failed to create comment: $error');
     }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map) {
-      throw Exception('Unexpected create comment response.');
-    }
-
-    return Map<String, dynamic>.from(decoded);
   }
 
   static Future<Map<String, dynamic>> replyComment(String commentId, String text) async {
     if (commentId.trim().isEmpty) {
       throw ArgumentError('Comment id cannot be empty.');
+    }
+    if (text.trim().isEmpty) {
+      throw ArgumentError('Comment text cannot be empty.');
     }
 
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/comments/$commentId/reply');
@@ -477,22 +491,26 @@ class ApiService {
       headers['Authorization'] = 'Bearer $authToken';
     }
 
-    final response = await http.post(
-      uri,
-      headers: headers,
-      body: jsonEncode({'text': text}),
-    );
+    try {
+      final response = await http.post(
+        uri,
+        headers: headers,
+        body: jsonEncode({'text': text}),
+      );
 
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Failed to reply to comment (${response.statusCode}).');
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        throw Exception('Failed to reply to comment (${response.statusCode}).');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) {
+        throw Exception('Unexpected reply comment response.');
+      }
+
+      return Map<String, dynamic>.from(decoded);
+    } catch (error) {
+      throw Exception('Failed to reply to comment: $error');
     }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map) {
-      throw Exception('Unexpected reply comment response.');
-    }
-
-    return Map<String, dynamic>.from(decoded);
   }
 
   static Future<Map<String, dynamic>> likeComment(String commentId) async {
