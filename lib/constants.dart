@@ -12,6 +12,9 @@ class AppColors {
   static const Color surfaceSecondary = Color(0xFF1E1D2A);
   static const Color border = Color(0xFF2A2838);
   static const Color accentPrimary = Color(0xFF534AB7);
+  static const Color textPrimary = Color(0xFFFFFFFF);
+  static const Color textSecondary = Color(0xB3FFFFFF);
+  static const Color textHint = Color(0x8AFFFFFF);
 }
 
 class AppConfig {

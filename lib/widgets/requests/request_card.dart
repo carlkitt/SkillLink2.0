@@ -51,18 +51,18 @@ class _RequestCardState extends State<RequestCard> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                          child: Text(name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
                         ),
                         const SizedBox(width: 8),
                         Container(
                           decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(10)),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          child: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                          child: Text(status.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(handle, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                    Text(handle, style: const TextStyle(color: AppColors.textHint, fontSize: 12)),
                   ],
                 ),
               ),
@@ -71,30 +71,47 @@ class _RequestCardState extends State<RequestCard> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  children: [
-                    const Icon(TablerIcons.file_text, size: 14, color: AppColors.accentPrimary),
-                    const SizedBox(width: 6),
-                    Text(postTitle, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (skill.isNotEmpty)
-                Container(
+              Expanded(
+                child: Container(
                   decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Text(skill, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  child: Row(
+                    children: [
+                      const Icon(TablerIcons.file_text, size: 14, color: AppColors.accentPrimary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          postTitle,
+                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+              ),
+              if (skill.isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Text(
+                      skill,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
           Text(
             message,
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
             maxLines: _expanded ? 100 : 3,
             overflow: TextOverflow.ellipsis,
           ),
@@ -103,8 +120,8 @@ class _RequestCardState extends State<RequestCard> {
             children: [
               TextButton.icon(
                 onPressed: () => setState(() => _expanded = !_expanded),
-                icon: Icon(_expanded ? TablerIcons.chevron_up : TablerIcons.chevron_down, color: Colors.white70, size: 16),
-                label: Text(_expanded ? 'Collapse' : 'Details', style: const TextStyle(color: Colors.white70)),
+                icon: Icon(_expanded ? TablerIcons.chevron_up : TablerIcons.chevron_down, color: AppColors.textSecondary, size: 16),
+                label: Text(_expanded ? 'Collapse' : 'Details', style: const TextStyle(color: AppColors.textSecondary)),
               ),
               const Spacer(),
               if (widget.onAccept != null)
@@ -118,7 +135,7 @@ class _RequestCardState extends State<RequestCard> {
                 OutlinedButton(
                   onPressed: widget.onDecline,
                   style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.border)),
-                  child: const Text('Decline', style: TextStyle(color: Colors.white70)),
+                  child: const Text('Decline', style: TextStyle(color: AppColors.textSecondary)),
                 ),
             ],
           ),
