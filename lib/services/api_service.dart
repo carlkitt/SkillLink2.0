@@ -9,8 +9,6 @@ import '../constants.dart';
 import '../providers/auth_provider.dart';
 
 class ApiService {
-  static String? currentUserId;
-
   /// Fetch paginated posts. Replace with real HTTP call.
   static Future<List<Map<String, dynamic>>> fetchPosts({int page = 1}) async {
     await Future.delayed(const Duration(milliseconds: 300));

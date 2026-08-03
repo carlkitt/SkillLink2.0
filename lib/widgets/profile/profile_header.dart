@@ -59,24 +59,25 @@ class ProfileHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 16,
-                  right: 16,
-                  child: Row(
-                    children: [
-                      _IconBadgeButton(
-                        icon: TablerIcons.bell,
-                        badgeCount: unreadNotifications,
-                        onTap: () {},
-                      ),
-                      const SizedBox(width: 10),
-                      IconButton(
-                        onPressed: () {},
-                        icon: const Icon(TablerIcons.settings, color: Colors.white),
-                      ),
-                    ],
+                if (isOwnProfile)
+                  Positioned(
+                    top: 16,
+                    right: 16,
+                    child: Row(
+                      children: [
+                        _IconBadgeButton(
+                          icon: TablerIcons.bell,
+                          badgeCount: unreadNotifications,
+                          onTap: () {},
+                        ),
+                        const SizedBox(width: 10),
+                        IconButton(
+                          onPressed: () {},
+                          icon: const Icon(TablerIcons.settings, color: Colors.white),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 Positioned(
                   left: 24,
                   bottom: -40,

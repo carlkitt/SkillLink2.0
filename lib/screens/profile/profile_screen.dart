@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../widgets/profile/profile_header.dart';
 import '../../widgets/profile/profile_info_cards.dart';
@@ -17,6 +18,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late Future<Map<String, dynamic>> _profileFuture;
   late Future<List<Map<String, dynamic>>> _postsFuture;
   bool _isFollowing = false;
+  bool _followStateInitialized = false;
 
   @override
   void initState() {
@@ -24,7 +26,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadData();
   }
 
+  @override
+  void didUpdateWidget(covariant ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.userId != oldWidget.userId) {
+      setState(() {
+        _followStateInitialized = false;
+        _isFollowing = false;
+        _loadData();
+      });
+    }
+  }
+
   void _loadData() {
+    _followStateInitialized = false;
+    _isFollowing = false;
     _profileFuture = ApiService.fetchUserById(widget.userId);
     _postsFuture = ApiService.fetchUserPosts(widget.userId);
   }
@@ -78,9 +94,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             final user = profileSnapshot.data ?? {};
             final userId = user['id']?.toString() ?? widget.userId;
-            final currentUserId = ApiService.currentUserId;
+            final currentUserId = AuthProvider.userId;
             final isOwnProfile = userId == currentUserId;
-            _isFollowing = _isFollowing || (user['isFollowing'] == true);
+            if (profileSnapshot.connectionState == ConnectionState.done && !_followStateInitialized && profileSnapshot.hasData) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                setState(() {
+                  _isFollowing = user['isFollowing'] == true;
+                  _followStateInitialized = true;
+                });
+              });
+            }
 
             return LayoutBuilder(
               builder: (context, constraints) {
@@ -110,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 onMessage: isOwnProfile ? null : () {},
                               ),
                               const SizedBox(height: 16),
-                              ProfileInfoCards(user: user),
+                              ProfileInfoCards(user: user, isOwnProfile: isOwnProfile),
                             ],
                           ),
                         ),

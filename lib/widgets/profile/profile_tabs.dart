@@ -116,11 +116,22 @@ class _ProfileTabsState extends State<ProfileTabs> {
       spacing: 10,
       runSpacing: 10,
       children: photos.map((photo) {
-        return Container(
-          width: 104,
-          height: 104,
-          decoration: BoxDecoration(color: const Color(0xFF1E1D2A), borderRadius: BorderRadius.circular(12)),
-          child: const Center(child: Icon(Icons.photo, color: Colors.white24)),
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            width: 104,
+            height: 104,
+            color: const Color(0xFF1E1D2A),
+            child: Image.network(
+              photo,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.photo, color: Colors.white24)),
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+              },
+            ),
+          ),
         );
       }).toList(),
     );

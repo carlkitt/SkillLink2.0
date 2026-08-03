@@ -3,12 +3,13 @@ import 'package:tabler_icons/tabler_icons.dart';
 
 class ProfileInfoCards extends StatelessWidget {
   final Map<String, dynamic> user;
+  final bool isOwnProfile;
 
-  const ProfileInfoCards({required this.user, super.key});
+  const ProfileInfoCards({required this.user, required this.isOwnProfile, super.key});
 
   @override
   Widget build(BuildContext context) {
-    final phone = user['phone'] as String? ?? 'Not specified';
+    final phone = isOwnProfile ? user['phone'] as String? ?? 'Not specified' : null;
     final currentLocation = user['location'] as String? ?? 'Not specified';
     final skills = (user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
 
@@ -18,7 +19,10 @@ class ProfileInfoCards extends StatelessWidget {
         _InfoCard(
           title: 'Personal details',
           children: [
-            _InfoRow(icon: TablerIcons.phone, label: phone),
+            if (phone != null)
+              _InfoRow(icon: TablerIcons.phone, label: phone)
+            else
+              const Text('Contact details are private', style: TextStyle(color: Colors.white54)),
           ],
         ),
         const SizedBox(height: 12),
