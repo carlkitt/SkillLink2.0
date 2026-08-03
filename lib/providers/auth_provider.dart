@@ -3,8 +3,17 @@ import 'dart:convert';
 /// Placeholder authentication state container.
 /// Replace with a real provider or auth service once auth wiring is available.
 class AuthProvider {
-  static String? token;
+  static String? _token;
   static String? _userId;
+
+  static String? get token => _token;
+
+  static set token(String? value) {
+    if (_token != value) {
+      _token = value;
+      _userId = null;
+    }
+  }
 
   static String? get userId {
     if (_userId != null) return _userId;
