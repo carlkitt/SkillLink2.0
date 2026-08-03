@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:tabler_icons/tabler_icons.dart';
+
+class ProfileInfoCards extends StatelessWidget {
+  final Map<String, dynamic> user;
+
+  const ProfileInfoCards({required this.user, super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = user['phone'] as String? ?? 'Not specified';
+    final currentLocation = user['location'] as String? ?? 'Not specified';
+    final skills = (user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _InfoCard(
+          title: 'Personal details',
+          children: [
+            _InfoRow(icon: TablerIcons.phone, label: phone),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _InfoCard(
+          title: 'Location',
+          children: [
+            _InfoRow(icon: TablerIcons.map_pin, label: 'Lives in $currentLocation'),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _InfoCard(
+          title: 'Skills',
+          children: [
+            skills.isNotEmpty ? Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: skills.map((skill) => Chip(
+                label: Text(skill, style: const TextStyle(color: Colors.white)),
+                backgroundColor: const Color(0xFF2A2838),
+              )).toList(),
+            ) : const Text('No skills added', style: TextStyle(color: Colors.white54)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _InfoCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: const Color(0xFF16151F),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _InfoRow({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.white54, size: 18),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, style: const TextStyle(color: Colors.white70))),
+        ],
+      ),
+    );
+  }
+}

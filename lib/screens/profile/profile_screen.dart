@@ -1,2 +1,168 @@
-/// Placeholder screen for future profile UI.
-class ProfileScreen {}
+import 'package:flutter/material.dart';
+import '../../services/api_service.dart';
+import '../../widgets/profile/profile_header.dart';
+import '../../widgets/profile/profile_info_cards.dart';
+import '../../widgets/profile/profile_tabs.dart';
+
+class ProfileScreen extends StatefulWidget {
+  final String userId;
+
+  const ProfileScreen({required this.userId, super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late Future<Map<String, dynamic>> _profileFuture;
+  late Future<List<Map<String, dynamic>>> _postsFuture;
+  bool _isFollowing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  void _loadData() {
+    _profileFuture = ApiService.fetchUserById(widget.userId);
+    _postsFuture = ApiService.fetchUserPosts(widget.userId);
+  }
+
+  Future<void> _toggleFollow() async {
+    final currentProfile = await _profileFuture;
+    final userId = currentProfile['id']?.toString() ?? widget.userId;
+    try {
+      if (_isFollowing) {
+        await ApiService.unfollowUser(userId);
+      } else {
+        await ApiService.followUser(userId);
+      }
+      setState(() {
+        _isFollowing = !_isFollowing;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to update follow status.')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D0C14),
+      body: SafeArea(
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _profileFuture,
+          builder: (context, profileSnapshot) {
+            if (profileSnapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (profileSnapshot.hasError) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Failed to load profile', style: TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: () => setState(() => _loadData()),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            final user = profileSnapshot.data ?? {};
+            final userId = user['id']?.toString() ?? widget.userId;
+            final currentUserId = ApiService.currentUserId;
+            final isOwnProfile = userId == currentUserId;
+            _isFollowing = _isFollowing || (user['isFollowing'] == true);
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 1000;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: isWide ? 2 : 1,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ProfileHeader(
+                                user: user,
+                                isOwnProfile: isOwnProfile,
+                                isFollowing: _isFollowing,
+                                unreadNotifications: user['unreadNotifications'] as int? ?? 0,
+                                pendingRequestsCount: user['pendingRequestsCount'] as int? ?? 0,
+                                onEditProfile: isOwnProfile ? () {} : null,
+                                onMyRequests: isOwnProfile ? () {} : null,
+                                onShareProfile: () {},
+                                onLogout: isOwnProfile ? () {} : null,
+                                onFollowToggle: isOwnProfile ? null : _toggleFollow,
+                                onMessage: isOwnProfile ? null : () {},
+                              ),
+                              const SizedBox(height: 16),
+                              ProfileInfoCards(user: user),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: isWide ? 4 : 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(12.0),
+                        child: FutureBuilder<List<Map<String, dynamic>>>(
+                          future: _postsFuture,
+                          builder: (context, postsSnapshot) {
+                            if (postsSnapshot.connectionState == ConnectionState.waiting) {
+                              return const Center(child: CircularProgressIndicator());
+                            }
+                            if (postsSnapshot.hasError) {
+                              return Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('Failed to load posts', style: TextStyle(color: Colors.white70)),
+                                    const SizedBox(height: 10),
+                                    ElevatedButton(
+                                      onPressed: () => setState(() => _loadData()),
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            final posts = postsSnapshot.data ?? [];
+                            final orderedPosts = _sortPinnedFirst(posts);
+
+                            return ProfileTabs(posts: orderedPosts, user: user);
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Map<String, dynamic>> _sortPinnedFirst(List<Map<String, dynamic>> posts) {
+    final pinned = posts.where((post) => post['pinned'] == true).toList();
+    final others = posts.where((post) => post['pinned'] != true).toList();
+    return [...pinned, ...others];
+  }
+}
