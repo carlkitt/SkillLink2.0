@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:tabler_icons/tabler_icons.dart';
+
+import '../../services/api_service.dart';
+import '../../widgets/requests/request_card.dart';
+import '../../widgets/requests/status_filter_pills.dart';
+
+class MyRequestsScreen extends StatefulWidget {
+  const MyRequestsScreen({Key? key}) : super(key: key);
+
+  @override
+  State<MyRequestsScreen> createState() => _MyRequestsScreenState();
+}
+
+class _MyRequestsScreenState extends State<MyRequestsScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  String _applicationStatus = 'pending';
+  String _hireStatus = 'pending';
+
+  List<Map<String, dynamic>> _applications = [];
+  List<Map<String, dynamic>> _hireRequests = [];
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _loadAll();
+  }
+
+  Future<void> _loadAll() async {
+    setState(() => _isLoading = true);
+    try {
+      final apps = await ApiService.fetchApplications(status: _applicationStatus);
+      final hires = await ApiService.fetchHireRequests(status: _hireStatus);
+      setState(() {
+        _applications = apps;
+        _hireRequests = hires;
+      });
+    } catch (_) {
+      setState(() {
+        _applications = [];
+        _hireRequests = [];
+      });
+    }
+    setState(() => _isLoading = false);
+  }
+
+  Future<void> _updateHireStatus(String requestId, String status) async {
+    try {
+      await ApiService.updateRequestStatus(requestId, status);
+      await _loadAll();
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update status.')));
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0D0C14),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF16151F),
+        leading: IconButton(
+          icon: const Icon(TablerIcons.arrow_left),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text('My Requests'),
+        actions: [
+          IconButton(icon: const Icon(TablerIcons.refresh), onPressed: _loadAll),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: [
+            Tab(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Applications'),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xFF2C273C), borderRadius: BorderRadius.circular(12)),
+                    child: Text(
+                      _applications.length.toString(),
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Tab(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Hire Requests'),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xFF2C273C), borderRadius: BorderRadius.circular(12)),
+                    child: Text(
+                      _hireRequests.length.toString(),
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: StatusFilterPills(
+                applicationStatus: _applicationStatus,
+                hireStatus: _hireStatus,
+                onApplicationStatusChanged: (s) async {
+                  setState(() => _applicationStatus = s);
+                  final apps = await ApiService.fetchApplications(status: s);
+                  setState(() => _applications = apps);
+                },
+                onHireStatusChanged: (s) async {
+                  setState(() => _hireStatus = s);
+                  final hires = await ApiService.fetchHireRequests(status: s);
+                  setState(() => _hireRequests = hires);
+                },
+              ),
+            ),
+            Expanded(
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : TabBarView(
+                      controller: _tabController,
+                      children: [
+                        _buildList(_applications, 'No applications for this filter.'),
+                        _buildList(_hireRequests, 'No hire requests for this filter.'),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildList(List<Map<String, dynamic>> items, String emptyText) {
+    if (items.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(TablerIcons.inbox, size: 48, color: Colors.white24),
+            const SizedBox(height: 12),
+            Text(emptyText, style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 8),
+            OutlinedButton(onPressed: _loadAll, child: const Text('Refresh')),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(12),
+      itemCount: items.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return RequestCard(
+          data: item,
+          onAccept: item['recipient'] == null ? null : () => _updateHireStatus(item['id']?.toString() ?? '', 'accepted'),
+          onDecline: item['recipient'] == null ? null : () => _updateHireStatus(item['id']?.toString() ?? '', 'declined'),
+        );
+      },
+    );
+  }
+}

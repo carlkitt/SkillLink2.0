@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/requests/my_requests_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -12,6 +13,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Flutter Demo',
+      routes: {
+        '/my-requests': (context) => const MyRequestsScreen(),
+      },
       theme: ThemeData(
         // This is the theme of your application.
         //
@@ -108,6 +112,11 @@ class _MyHomePageState extends State<MyHomePage> {
             Text(
               '$_counter',
               style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pushNamed('/my-requests'),
+              child: const Text('Open My Requests'),
             ),
           ],
         ),

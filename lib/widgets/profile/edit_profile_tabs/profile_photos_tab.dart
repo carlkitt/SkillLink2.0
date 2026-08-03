@@ -48,7 +48,13 @@ class ProfilePhotosTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
@@ -59,7 +65,11 @@ class ProfilePhotosTab extends StatelessWidget {
                 height: 180,
                 width: double.infinity,
                 child: imageUrl.isNotEmpty
-                    ? Image.network(imageUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _buildPlaceholder())
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _buildPlaceholder(),
+                      )
                     : _buildPlaceholder(),
               ),
               Positioned(
@@ -68,7 +78,9 @@ class ProfilePhotosTab extends StatelessWidget {
                   onPressed: onPick,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.accentPrimary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
                   child: const Text('Change photo'),
                 ),

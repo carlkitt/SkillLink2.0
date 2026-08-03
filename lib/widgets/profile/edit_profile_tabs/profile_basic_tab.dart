@@ -35,7 +35,11 @@ class ProfileBasicTab extends StatelessWidget {
         const SizedBox(height: 22),
         _buildField(label: 'Full Name', controller: nameController),
         const SizedBox(height: 18),
-        _buildField(label: 'Username', controller: usernameController, prefixText: '@'),
+        _buildField(
+          label: 'Username',
+          controller: usernameController,
+          prefixText: '@',
+        ),
       ],
     );
   }
@@ -48,7 +52,13 @@ class ProfileBasicTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -58,8 +68,14 @@ class ProfileBasicTab extends StatelessWidget {
             prefixStyle: const TextStyle(color: Colors.white54),
             filled: true,
             fillColor: AppColors.surfaceSecondary,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
       ],

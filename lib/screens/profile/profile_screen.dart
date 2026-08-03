@@ -67,7 +67,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to update follow status.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to update follow status.')),
+        );
       }
     } finally {
       _followInProgress = false;
@@ -91,7 +93,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Failed to load profile', style: TextStyle(color: Colors.white70)),
+                    const Text(
+                      'Failed to load profile',
+                      style: TextStyle(color: Colors.white70),
+                    ),
                     const SizedBox(height: 10),
                     ElevatedButton(
                       onPressed: () => setState(() => _loadData()),
@@ -106,7 +111,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             final userId = user['id']?.toString() ?? widget.userId;
             final currentUserId = AuthProvider.userId;
             final isOwnProfile = userId == currentUserId;
-            if (profileSnapshot.connectionState == ConnectionState.done && !_followStateInitialized && profileSnapshot.hasData) {
+            if (profileSnapshot.connectionState == ConnectionState.done &&
+                !_followStateInitialized &&
+                profileSnapshot.hasData) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (!mounted) return;
                 setState(() {
@@ -134,13 +141,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 user: user,
                                 isOwnProfile: isOwnProfile,
                                 isFollowing: _isFollowing,
-                                unreadNotifications: user['unreadNotifications'] as int? ?? 0,
-                                pendingRequestsCount: user['pendingRequestsCount'] as int? ?? 0,
+                                unreadNotifications:
+                                    user['unreadNotifications'] as int? ?? 0,
+                                pendingRequestsCount:
+                                    user['pendingRequestsCount'] as int? ?? 0,
                                 onEditProfile: isOwnProfile
                                     ? () async {
-                                        final updated = await Navigator.of(context).push<bool>(
-                                          MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-                                        );
+                                        final updated =
+                                            await Navigator.of(
+                                              context,
+                                            ).push<bool>(
+                                              MaterialPageRoute(
+                                                builder: (_) =>
+                                                    const EditProfileScreen(),
+                                              ),
+                                            );
                                         if (updated == true && mounted) {
                                           setState(_loadData);
                                         }
@@ -149,11 +164,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 onMyRequests: isOwnProfile ? () {} : null,
                                 onShareProfile: () {},
                                 onLogout: isOwnProfile ? () {} : null,
-                                onFollowToggle: isOwnProfile ? null : _toggleFollow,
+                                onFollowToggle: isOwnProfile
+                                    ? null
+                                    : _toggleFollow,
                                 onMessage: isOwnProfile ? null : () {},
                               ),
                               const SizedBox(height: 16),
-                              ProfileInfoCards(user: user, isOwnProfile: isOwnProfile),
+                              ProfileInfoCards(
+                                user: user,
+                                isOwnProfile: isOwnProfile,
+                              ),
                             ],
                           ),
                         ),
@@ -166,18 +186,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         child: FutureBuilder<List<Map<String, dynamic>>>(
                           future: _postsFuture,
                           builder: (context, postsSnapshot) {
-                            if (postsSnapshot.connectionState == ConnectionState.waiting) {
-                              return const Center(child: CircularProgressIndicator());
+                            if (postsSnapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
                             }
                             if (postsSnapshot.hasError) {
                               return Center(
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Text('Failed to load posts', style: TextStyle(color: Colors.white70)),
+                                    const Text(
+                                      'Failed to load posts',
+                                      style: TextStyle(color: Colors.white70),
+                                    ),
                                     const SizedBox(height: 10),
                                     ElevatedButton(
-                                      onPressed: () => setState(() => _loadData()),
+                                      onPressed: () =>
+                                          setState(() => _loadData()),
                                       child: const Text('Retry'),
                                     ),
                                   ],
@@ -203,7 +230,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  List<Map<String, dynamic>> _sortPinnedFirst(List<Map<String, dynamic>> posts) {
+  List<Map<String, dynamic>> _sortPinnedFirst(
+    List<Map<String, dynamic>> posts,
+  ) {
     final pinned = posts.where((post) => post['pinned'] == true).toList();
     final others = posts.where((post) => post['pinned'] != true).toList();
     return [...pinned, ...others];

@@ -21,9 +21,17 @@ class ProfilePersonalTab extends StatelessWidget {
       children: [
         _buildField(label: 'Bio', controller: bioController, maxLines: 4),
         const SizedBox(height: 18),
-        _buildField(label: 'Phone', controller: phoneController, keyboardType: TextInputType.phone),
+        _buildField(
+          label: 'Phone',
+          controller: phoneController,
+          keyboardType: TextInputType.phone,
+        ),
         const SizedBox(height: 18),
-        _buildField(label: 'Email', controller: emailController, keyboardType: TextInputType.emailAddress),
+        _buildField(
+          label: 'Email',
+          controller: emailController,
+          keyboardType: TextInputType.emailAddress,
+        ),
       ],
     );
   }
@@ -37,7 +45,13 @@ class ProfilePersonalTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white70,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: controller,
@@ -47,8 +61,14 @@ class ProfilePersonalTab extends StatelessWidget {
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.surfaceSecondary,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
       ],
