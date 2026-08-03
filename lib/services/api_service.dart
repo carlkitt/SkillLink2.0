@@ -1,28 +1,87 @@
 /// Minimal ApiService with stubbed methods used by the UI.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+
+import '../constants.dart';
 
 class ApiService {
-	/// Fetch paginated posts. Replace with real HTTP call.
-	static Future<List<Map<String, dynamic>>> fetchPosts({int page = 1}) async {
-		await Future.delayed(const Duration(milliseconds: 300));
-		return <Map<String, dynamic>>[]; // TODO: wire real network call
-	}
+  /// Fetch paginated posts. Replace with real HTTP call.
+  static Future<List<Map<String, dynamic>>> fetchPosts({int page = 1}) async {
+    await Future.delayed(const Duration(milliseconds: 300));
+    return <Map<String, dynamic>>[]; // TODO: wire real network call
+  }
 
-	/// Fetch trending skills.
-	static Future<List<Map<String, dynamic>>> fetchTrendingSkills() async {
-		await Future.delayed(const Duration(milliseconds: 200));
-		return <Map<String, dynamic>>[]; // TODO: wire real network call
-	}
+  /// Fetch nearby posts based on current location, radius, and skill.
+  static Future<List<Map<String, dynamic>>> fetchNearbyPosts({
+    double lat = 14.5995,
+    double lng = 120.9842,
+    double radiusKm = 5,
+    String skill = 'All Skills',
+  }) async {
+    final queryParameters = {
+      'lat': lat.toString(),
+      'lng': lng.toString(),
+      'radiusKm': radiusKm.toString(),
+    };
 
-	/// Fetch suggested users for "People You May Know".
-	static Future<List<Map<String, dynamic>>> fetchSuggestedUsers() async {
-		await Future.delayed(const Duration(milliseconds: 200));
-		return <Map<String, dynamic>>[]; // TODO: wire real network call
-	}
+    if (skill.isNotEmpty && skill != 'All Skills') {
+      queryParameters['skill'] = skill;
+    }
 
-	/// Fetch recent activity list.
-	static Future<List<Map<String, dynamic>>> fetchRecentActivity() async {
-		await Future.delayed(const Duration(milliseconds: 200));
-		return <Map<String, dynamic>>[]; // TODO: wire real network call
-	}
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/posts/nearby').replace(queryParameters: queryParameters);
+    final response = await http.get(uri, headers: {'Accept': 'application/json'});
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load nearby posts (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw Exception('Unexpected nearby posts response.');
+    }
+
+    return decoded.map<Map<String, dynamic>>((item) {
+      final post = Map<String, dynamic>.from(item as Map);
+      final location = post['location'] is Map ? Map<String, dynamic>.from(post['location'] as Map) : null;
+      if (location != null && location.containsKey('lat') && location.containsKey('lng')) {
+        final itemLat = (location['lat'] as num).toDouble();
+        final itemLng = (location['lng'] as num).toDouble();
+        post['distanceKm'] = _distanceBetweenKm(lat, lng, itemLat, itemLng);
+      }
+      return post;
+    }).toList();
+  }
+
+  static double _distanceBetweenKm(double lat1, double lon1, double lat2, double lon2) {
+    const earthRadius = 6371.0;
+    final dLat = _degreesToRadians(lat2 - lat1);
+    final dLon = _degreesToRadians(lon2 - lon1);
+    final a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(_degreesToRadians(lat1)) * cos(_degreesToRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2);
+    final c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    return earthRadius * c;
+  }
+
+  static double _degreesToRadians(double degrees) => degrees * pi / 180;
+
+  /// Fetch trending skills.
+  static Future<List<Map<String, dynamic>>> fetchTrendingSkills() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return <Map<String, dynamic>>[]; // TODO: wire real network call
+  }
+
+  /// Fetch suggested users for "People You May Know".
+  static Future<List<Map<String, dynamic>>> fetchSuggestedUsers() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return <Map<String, dynamic>>[]; // TODO: wire real network call
+  }
+
+  /// Fetch recent activity list.
+  static Future<List<Map<String, dynamic>>> fetchRecentActivity() async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    return <Map<String, dynamic>>[]; // TODO: wire real network call
+  }
 }
