@@ -7,7 +7,12 @@ class RequestCard extends StatefulWidget {
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
 
-  const RequestCard({super.key, required this.data, this.onAccept, this.onDecline});
+  const RequestCard({
+    super.key,
+    required this.data,
+    this.onAccept,
+    this.onDecline,
+  });
 
   @override
   State<RequestCard> createState() => _RequestCardState();
@@ -18,14 +23,24 @@ class _RequestCardState extends State<RequestCard> {
 
   @override
   Widget build(BuildContext context) {
-    final requester = widget.data['requester'] is Map ? widget.data['requester'] as Map<String, dynamic> : null;
-    final avatar = requester != null ? requester['avatarUrl']?.toString() : null;
+    final requester = widget.data['requester'] is Map
+        ? widget.data['requester'] as Map<String, dynamic>
+        : null;
+    final avatar = requester != null
+        ? requester['avatarUrl']?.toString()
+        : null;
     final name = requester != null
-      ? (requester['name']?.toString() ?? 'Unknown')
-      : (widget.data['requesterName']?.toString() ?? 'Unknown');
-    final handle = requester != null ? '@${(requester['handle'] ?? '').toString()}' : '';
-    final post = widget.data['post'] is Map ? widget.data['post'] as Map<String, dynamic> : null;
-    final postTitle = post != null ? (post['title']?.toString() ?? 'Post') : (widget.data['postTitle']?.toString() ?? 'Post');
+        ? (requester['name']?.toString() ?? 'Unknown')
+        : (widget.data['requesterName']?.toString() ?? 'Unknown');
+    final handle = requester != null
+        ? '@${(requester['handle'] ?? '').toString()}'
+        : '';
+    final post = widget.data['post'] is Map
+        ? widget.data['post'] as Map<String, dynamic>
+        : null;
+    final postTitle = post != null
+        ? (post['title']?.toString() ?? 'Post')
+        : (widget.data['postTitle']?.toString() ?? 'Post');
     final skill = (widget.data['skill']?.toString() ?? '');
     final message = (widget.data['message']?.toString() ?? '');
     final status = (widget.data['status']?.toString() ?? 'pending');
@@ -42,7 +57,11 @@ class _RequestCardState extends State<RequestCard> {
         children: [
           Row(
             children: [
-              CircleAvatar(radius: 20, backgroundImage: avatar != null ? NetworkImage(avatar) : null, backgroundColor: Colors.grey.shade800),
+              CircleAvatar(
+                radius: 20,
+                backgroundImage: avatar != null ? NetworkImage(avatar) : null,
+                backgroundColor: Colors.grey.shade800,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -51,18 +70,42 @@ class _RequestCardState extends State<RequestCard> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(name, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                          child: Text(
+                            name,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          child: Text(status.toUpperCase(), style: const TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceSecondary,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            status.toUpperCase(),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 11,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text(handle, style: const TextStyle(color: AppColors.textHint, fontSize: 12)),
+                    Text(
+                      handle,
+                      style: const TextStyle(
+                        color: AppColors.textHint,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -73,16 +116,29 @@ class _RequestCardState extends State<RequestCard> {
             children: [
               Expanded(
                 child: Container(
-                  decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceSecondary,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   child: Row(
                     children: [
-                      const Icon(TablerIcons.file_text, size: 14, color: AppColors.accentPrimary),
+                      const Icon(
+                        TablerIcons.file_text,
+                        size: 14,
+                        color: AppColors.accentPrimary,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           postTitle,
-                          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -95,11 +151,20 @@ class _RequestCardState extends State<RequestCard> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Container(
-                    decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceSecondary,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
                     child: Text(
                       skill,
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -111,7 +176,10 @@ class _RequestCardState extends State<RequestCard> {
           const SizedBox(height: 12),
           Text(
             message,
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 13,
+            ),
             maxLines: _expanded ? 100 : 3,
             overflow: TextOverflow.ellipsis,
           ),
@@ -120,22 +188,36 @@ class _RequestCardState extends State<RequestCard> {
             children: [
               TextButton.icon(
                 onPressed: () => setState(() => _expanded = !_expanded),
-                icon: Icon(_expanded ? TablerIcons.chevron_up : TablerIcons.chevron_down, color: AppColors.textSecondary, size: 16),
-                label: Text(_expanded ? 'Collapse' : 'Details', style: const TextStyle(color: AppColors.textSecondary)),
+                icon: Icon(
+                  _expanded ? TablerIcons.chevron_up : TablerIcons.chevron_down,
+                  color: AppColors.textSecondary,
+                  size: 16,
+                ),
+                label: Text(
+                  _expanded ? 'Collapse' : 'Details',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
               ),
               const Spacer(),
               if (widget.onAccept != null)
                 ElevatedButton(
                   onPressed: widget.onAccept,
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentPrimary),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accentPrimary,
+                  ),
                   child: const Text('Accept'),
                 ),
               const SizedBox(width: 8),
               if (widget.onDecline != null)
                 OutlinedButton(
                   onPressed: widget.onDecline,
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.border)),
-                  child: const Text('Decline', style: TextStyle(color: AppColors.textSecondary)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  child: const Text(
+                    'Decline',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  ),
                 ),
             ],
           ),
