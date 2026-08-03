@@ -5,7 +5,7 @@ function _normalizeTextField(value) {
     return undefined;
   }
 
-  final normalized = String(value).trim();
+  const normalized = String(value).trim();
   if (normalized.length === 0) {
     return undefined;
   }
@@ -44,7 +44,12 @@ async function getUserById(req, res, deps = {}) {
       return res.status(404).json({ message: 'User not found.' });
     }
 
-    return res.status(200).json(user);
+    if (req.user && String(req.user.sub) === String(user._id)) {
+      return res.status(200).json(user);
+    }
+
+    const { email, phone, ...publicUser } = user;
+    return res.status(200).json(publicUser);
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'An unexpected server error occurred.' });

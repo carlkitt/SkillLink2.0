@@ -228,8 +228,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: true,
-      onPopInvokedWithResult: (Object? result) { return _onWillPop(); },
+      canPop: !_hasChanges,
+      onPopInvokedWithResult: (bool didPop, Object? result) async {
+        if (!didPop) {
+          final navigator = Navigator.of(context);
+          final shouldDiscard = await _onWillPop();
+          if (shouldDiscard && mounted) {
+            navigator.pop(false);
+          }
+        }
+      },
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0C14),
         appBar: AppBar(
@@ -240,8 +248,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           leading: IconButton(
             icon: const Icon(TablerIcons.arrow_left),
             onPressed: () async {
+              final navigator = Navigator.of(context);
               if (await _onWillPop()) {
-                Navigator.of(context).pop(false);
+                navigator.pop(false);
               }
             },
           ),
