@@ -36,6 +36,12 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.2.0
   tabler_icons: ^2.5.0+1
+  flutter_map: ^4.0.0
+  flutter_map_marker_cluster: ^1.0.1
+  http: ^0.13.6
+  latlong2: ^0.8.2
+  geolocator: ^9.0.2
+  geocoding: ^2.0.5
 
 dev_dependencies:
   flutter_test:
