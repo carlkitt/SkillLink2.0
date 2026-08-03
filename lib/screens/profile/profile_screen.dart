@@ -19,6 +19,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late Future<List<Map<String, dynamic>>> _postsFuture;
   bool _isFollowing = false;
   bool _followStateInitialized = false;
+  bool _followInProgress = false;
 
   @override
   void initState() {
@@ -46,6 +47,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _toggleFollow() async {
+    if (_followInProgress) return;
+    _followInProgress = true;
+
     final currentProfile = await _profileFuture;
     final userId = currentProfile['id']?.toString() ?? widget.userId;
     try {
@@ -54,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } else {
         await ApiService.followUser(userId);
       }
+      if (!mounted) return;
       setState(() {
         _isFollowing = !_isFollowing;
       });
@@ -61,6 +66,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Unable to update follow status.')));
       }
+    } finally {
+      _followInProgress = false;
     }
   }
 
