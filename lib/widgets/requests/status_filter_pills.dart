@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../constants.dart';
 
 class StatusFilterPills extends StatelessWidget {
   final String applicationStatus;
@@ -41,8 +42,8 @@ class StatusFilterPills extends StatelessWidget {
               label: Text(s.toUpperCase()),
               selected: selected,
               onSelected: (_) => onChanged(s),
-              selectedColor: const Color(0xFF534AB7),
-              backgroundColor: const Color(0xFF1E1D2A),
+              selectedColor: AppColors.accentPrimary,
+              backgroundColor: AppColors.surfaceSecondary,
               labelStyle: TextStyle(color: selected ? Colors.white : Colors.white70),
             );
           }).toList(),

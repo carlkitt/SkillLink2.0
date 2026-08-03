@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
+import '../../constants.dart';
 
 import '../../services/api_service.dart';
 import '../../widgets/requests/request_card.dart';
@@ -21,6 +22,8 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   List<Map<String, dynamic>> _applications = [];
   List<Map<String, dynamic>> _hireRequests = [];
   bool _isLoading = false;
+  int _appsFetchVersion = 0;
+  int _hiresFetchVersion = 0;
 
   @override
   void initState() {
@@ -30,21 +33,25 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   }
 
   Future<void> _loadAll() async {
-    setState(() => _isLoading = true);
+    if (mounted) setState(() => _isLoading = true);
     try {
       final apps = await ApiService.fetchApplications(status: _applicationStatus);
       final hires = await ApiService.fetchHireRequests(status: _hireStatus);
-      setState(() {
-        _applications = apps;
-        _hireRequests = hires;
-      });
+      if (mounted) {
+        setState(() {
+          _applications = apps;
+          _hireRequests = hires;
+        });
+      }
     } catch (_) {
-      setState(() {
-        _applications = [];
-        _hireRequests = [];
-      });
+      if (mounted) {
+        setState(() {
+          _applications = [];
+          _hireRequests = [];
+        });
+      }
     }
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
   }
 
   Future<void> _updateHireStatus(String requestId, String status) async {
@@ -52,7 +59,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
       await ApiService.updateRequestStatus(requestId, status);
       await _loadAll();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update status.')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to update status.')));
+      }
     }
   }
 
@@ -65,9 +74,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0C14),
+      backgroundColor: AppColors.bgPrimary,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF16151F),
+        backgroundColor: AppColors.surfacePrimary,
         leading: IconButton(
           icon: const Icon(TablerIcons.arrow_left),
           onPressed: () => Navigator.of(context).pop(),
@@ -87,7 +96,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xFF2C273C), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(12)),
                     child: Text(
                       _applications.length.toString(),
                       style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -104,7 +113,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(color: const Color(0xFF2C273C), borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(12)),
                     child: Text(
                       _hireRequests.length.toString(),
                       style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -125,14 +134,34 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
                 applicationStatus: _applicationStatus,
                 hireStatus: _hireStatus,
                 onApplicationStatusChanged: (s) async {
-                  setState(() => _applicationStatus = s);
-                  final apps = await ApiService.fetchApplications(status: s);
-                  setState(() => _applications = apps);
+                  final previous = _applicationStatus;
+                  final localVer = ++_appsFetchVersion;
+                  if (mounted) setState(() => _applicationStatus = s);
+                  try {
+                    final apps = await ApiService.fetchApplications(status: s);
+                    if (localVer != _appsFetchVersion) return; // superseded
+                    if (mounted) setState(() => _applications = apps);
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() => _applicationStatus = previous);
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to load applications.')));
+                    }
+                  }
                 },
                 onHireStatusChanged: (s) async {
-                  setState(() => _hireStatus = s);
-                  final hires = await ApiService.fetchHireRequests(status: s);
-                  setState(() => _hireRequests = hires);
+                  final previous = _hireStatus;
+                  final localVer = ++_hiresFetchVersion;
+                  if (mounted) setState(() => _hireStatus = s);
+                  try {
+                    final hires = await ApiService.fetchHireRequests(status: s);
+                    if (localVer != _hiresFetchVersion) return; // superseded
+                    if (mounted) setState(() => _hireRequests = hires);
+                  } catch (e) {
+                    if (mounted) {
+                      setState(() => _hireStatus = previous);
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to load hire requests.')));
+                    }
+                  }
                 },
               ),
             ),

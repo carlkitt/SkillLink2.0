@@ -315,10 +315,15 @@ class ApiService {
 
     final response = await http.get(uri, headers: headers);
     if (response.statusCode != 200) {
-      throw Exception('Failed to load applications (${response.statusCode}).');
+      throw Exception('Failed to load applications (${response.statusCode}): ${response.body}');
     }
 
-    final decoded = jsonDecode(response.body);
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Failed to parse applications response: $e');
+    }
     if (decoded is! List) {
       throw Exception('Unexpected applications response.');
     }
@@ -349,10 +354,15 @@ class ApiService {
 
     final response = await http.get(uri, headers: headers);
     if (response.statusCode != 200) {
-      throw Exception('Failed to load hire requests (${response.statusCode}).');
+      throw Exception('Failed to load hire requests (${response.statusCode}): ${response.body}');
     }
 
-    final decoded = jsonDecode(response.body);
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Failed to parse hire requests response: $e');
+    }
     if (decoded is! List) {
       throw Exception('Unexpected hire requests response.');
     }
@@ -386,15 +396,20 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to update request status (${response.statusCode}).');
+      throw Exception('Failed to update request status (${response.statusCode}): ${response.body}');
     }
 
-    final decoded = jsonDecode(response.body);
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Failed to parse update request response: $e');
+    }
     if (decoded is! Map<String, dynamic>) {
       throw Exception('Unexpected update request response.');
     }
 
-    return decoded;
+    return Map<String, dynamic>.from(decoded);
   }
 
   static Future<Map<String, dynamic>> createPost({

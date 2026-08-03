@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
+import '../../constants.dart';
 
 class RequestCard extends StatefulWidget {
   final Map<String, dynamic> data;
@@ -17,21 +18,23 @@ class _RequestCardState extends State<RequestCard> {
 
   @override
   Widget build(BuildContext context) {
-    final requester = widget.data['requester'] is Map ? widget.data['requester'] : null;
-    final avatar = requester != null ? requester['avatarUrl'] as String? : null;
-    final name = requester != null ? requester['name'] as String? : (widget.data['requesterName'] as String?) ?? 'Unknown';
+    final requester = widget.data['requester'] is Map ? widget.data['requester'] as Map<String, dynamic> : null;
+    final avatar = requester != null ? requester['avatarUrl']?.toString() : null;
+    final name = requester != null
+      ? (requester['name']?.toString() ?? 'Unknown')
+      : (widget.data['requesterName']?.toString() ?? 'Unknown');
     final handle = requester != null ? '@${(requester['handle'] ?? '').toString()}' : '';
-    final post = widget.data['post'] is Map ? widget.data['post'] : null;
-    final postTitle = post != null ? post['title'] as String? : widget.data['postTitle'] as String?;
-    final skill = widget.data['skill'] as String? ?? '';
-    final message = widget.data['message'] as String? ?? '';
-    final status = widget.data['status'] as String? ?? 'pending';
+    final post = widget.data['post'] is Map ? widget.data['post'] as Map<String, dynamic> : null;
+    final postTitle = post != null ? (post['title']?.toString() ?? 'Post') : (widget.data['postTitle']?.toString() ?? 'Post');
+    final skill = (widget.data['skill']?.toString() ?? '');
+    final message = (widget.data['message']?.toString() ?? '');
+    final status = (widget.data['status']?.toString() ?? 'pending');
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF16151F),
+        color: AppColors.surfacePrimary,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF292636)),
+        border: Border.all(color: AppColors.border),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -52,7 +55,7 @@ class _RequestCardState extends State<RequestCard> {
                         ),
                         const SizedBox(width: 8),
                         Container(
-                          decoration: BoxDecoration(color: const Color(0xFF2C273C), borderRadius: BorderRadius.circular(10)),
+                          decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(10)),
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           child: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white70, fontSize: 11)),
                         ),
@@ -69,11 +72,11 @@ class _RequestCardState extends State<RequestCard> {
           Row(
             children: [
               Container(
-                decoration: BoxDecoration(color: const Color(0xFF27223A), borderRadius: BorderRadius.circular(8)),
+                decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Row(
                   children: [
-                    const Icon(Icons.campaign, size: 14, color: Color(0xFF8D80FF)),
+                    const Icon(TablerIcons.bullhorn, size: 14, color: AppColors.accentPrimary),
                     const SizedBox(width: 6),
                     Text(postTitle ?? 'Post', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
@@ -82,7 +85,7 @@ class _RequestCardState extends State<RequestCard> {
               const SizedBox(width: 8),
               if (skill.isNotEmpty)
                 Container(
-                  decoration: BoxDecoration(color: const Color(0xFF27223A), borderRadius: BorderRadius.circular(8)),
+                  decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(8)),
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                   child: Text(skill, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                 ),
@@ -107,14 +110,14 @@ class _RequestCardState extends State<RequestCard> {
               if (widget.onAccept != null)
                 ElevatedButton(
                   onPressed: widget.onAccept,
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF534AB7)),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentPrimary),
                   child: const Text('Accept'),
                 ),
               const SizedBox(width: 8),
               if (widget.onDecline != null)
                 OutlinedButton(
                   onPressed: widget.onDecline,
-                  style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF292636))),
+                  style: OutlinedButton.styleFrom(side: const BorderSide(color: AppColors.border)),
                   child: const Text('Decline', style: TextStyle(color: Colors.white70)),
                 ),
             ],
