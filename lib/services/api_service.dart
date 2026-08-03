@@ -87,6 +87,48 @@ class ApiService {
   }
 
   /// Create a new post with optional location and uploaded image URLs.
+  static Future<List<Map<String, dynamic>>> fetchConversations() async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/conversations');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+    final response = await http.get(uri, headers: headers);
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load conversations (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw Exception('Unexpected conversations response.');
+    }
+
+    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchConversationMessages(String conversationId) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/conversations/$conversationId/messages');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+    final response = await http.get(uri, headers: headers);
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load messages (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw Exception('Unexpected messages response.');
+    }
+
+    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
   static Future<Map<String, dynamic>> createPost({
     required String type,
     required List<String> tags,
