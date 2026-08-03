@@ -35,7 +35,8 @@ class AuthProvider {
       final payload = utf8.decode(base64Url.decode(_normalizeBase64(parts[1])));
       final decoded = jsonDecode(payload);
       if (decoded is Map<String, dynamic>) {
-        return (decoded['sub'] ?? decoded['userId'] ?? decoded['id'])?.toString();
+        return (decoded['sub'] ?? decoded['userId'] ?? decoded['id'])
+            ?.toString();
       }
     } catch (_) {
       // Not a JWT or payload not readable.

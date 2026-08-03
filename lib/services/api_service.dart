@@ -52,7 +52,9 @@ class ApiService {
 
     final response = await http.get(uri, headers: headers);
     if (response.statusCode != 200) {
-      throw Exception('Failed to load current user profile (${response.statusCode}).');
+      throw Exception(
+        'Failed to load current user profile (${response.statusCode}).',
+      );
     }
 
     final decoded = jsonDecode(response.body);
@@ -64,7 +66,9 @@ class ApiService {
   }
 
   /// Update the current authenticated user's profile.
-  static Future<Map<String, dynamic>> updateCurrentUser(Map<String, dynamic> updates) async {
+  static Future<Map<String, dynamic>> updateCurrentUser(
+    Map<String, dynamic> updates,
+  ) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/me');
     final headers = {
       'Content-Type': 'application/json',
@@ -75,7 +79,11 @@ class ApiService {
       headers['Authorization'] = 'Bearer $authToken';
     }
 
-    final response = await http.patch(uri, headers: headers, body: jsonEncode(updates));
+    final response = await http.patch(
+      uri,
+      headers: headers,
+      body: jsonEncode(updates),
+    );
     if (response.statusCode != 200) {
       throw Exception('Failed to update profile (${response.statusCode}).');
     }
@@ -89,7 +97,9 @@ class ApiService {
   }
 
   /// Fetch posts belonging to a given user.
-  static Future<List<Map<String, dynamic>>> fetchUserPosts(String userId) async {
+  static Future<List<Map<String, dynamic>>> fetchUserPosts(
+    String userId,
+  ) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/$userId/posts');
     final headers = <String, String>{'Accept': 'application/json'};
     final authToken = AuthProvider.token;
@@ -107,7 +117,11 @@ class ApiService {
       throw Exception('Unexpected user posts response.');
     }
 
-    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
   }
 
   static Future<void> followUser(String userId) async {
@@ -155,8 +169,13 @@ class ApiService {
       queryParameters['skill'] = skill;
     }
 
-    final uri = Uri.parse('${AppConfig.backendBaseUrl}/posts/nearby').replace(queryParameters: queryParameters);
-    final response = await http.get(uri, headers: {'Accept': 'application/json'});
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/posts/nearby',
+    ).replace(queryParameters: queryParameters);
+    final response = await http.get(
+      uri,
+      headers: {'Accept': 'application/json'},
+    );
 
     if (response.statusCode != 200) {
       throw Exception('Failed to load nearby posts (${response.statusCode}).');
@@ -169,8 +188,12 @@ class ApiService {
 
     return decoded.map<Map<String, dynamic>>((item) {
       final post = Map<String, dynamic>.from(item as Map);
-      final location = post['location'] is Map ? Map<String, dynamic>.from(post['location'] as Map) : null;
-      if (location != null && location.containsKey('lat') && location.containsKey('lng')) {
+      final location = post['location'] is Map
+          ? Map<String, dynamic>.from(post['location'] as Map)
+          : null;
+      if (location != null &&
+          location.containsKey('lat') &&
+          location.containsKey('lng')) {
         final itemLat = (location['lat'] as num).toDouble();
         final itemLng = (location['lng'] as num).toDouble();
         post['distanceKm'] = _distanceBetweenKm(lat, lng, itemLat, itemLng);
@@ -179,12 +202,21 @@ class ApiService {
     }).toList();
   }
 
-  static double _distanceBetweenKm(double lat1, double lon1, double lat2, double lon2) {
+  static double _distanceBetweenKm(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
     const earthRadius = 6371.0;
     final dLat = _degreesToRadians(lat2 - lat1);
     final dLon = _degreesToRadians(lon2 - lon1);
-    final a = sin(dLat / 2) * sin(dLat / 2) +
-        cos(_degreesToRadians(lat1)) * cos(_degreesToRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2);
+    final a =
+        sin(dLat / 2) * sin(dLat / 2) +
+        cos(_degreesToRadians(lat1)) *
+            cos(_degreesToRadians(lat2)) *
+            sin(dLon / 2) *
+            sin(dLon / 2);
     final c = 2 * atan2(sqrt(a), sqrt(1 - a));
     return earthRadius * c;
   }
@@ -228,11 +260,19 @@ class ApiService {
       throw Exception('Unexpected conversations response.');
     }
 
-    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
   }
 
-  static Future<List<Map<String, dynamic>>> fetchConversationMessages(String conversationId) async {
-    final uri = Uri.parse('${AppConfig.backendBaseUrl}/conversations/$conversationId/messages');
+  static Future<List<Map<String, dynamic>>> fetchConversationMessages(
+    String conversationId,
+  ) async {
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/conversations/$conversationId/messages',
+    );
     final headers = <String, String>{'Accept': 'application/json'};
     final authToken = AuthProvider.token;
     if (authToken != null && authToken.isNotEmpty) {
@@ -249,7 +289,127 @@ class ApiService {
       throw Exception('Unexpected messages response.');
     }
 
-    return decoded.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
+  }
+
+  /// Fetch application requests for the current user with optional status.
+  static Future<List<Map<String, dynamic>>> fetchApplications({
+    String status = '',
+  }) async {
+    final queryParameters = <String, String>{};
+    if (status.isNotEmpty) {
+      queryParameters['status'] = status;
+    }
+
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/requests/applications')
+        .replace(queryParameters: queryParameters);
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load applications (${response.statusCode}).');
+    }
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Failed to parse applications response: $e');
+    }
+    if (decoded is! List) {
+      throw Exception('Unexpected applications response.');
+    }
+
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
+  }
+
+  /// Fetch hire requests for the current user with optional status.
+  static Future<List<Map<String, dynamic>>> fetchHireRequests({
+    String status = '',
+  }) async {
+    final queryParameters = <String, String>{};
+    if (status.isNotEmpty) {
+      queryParameters['status'] = status;
+    }
+
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/requests/hire-requests')
+        .replace(queryParameters: queryParameters);
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load hire requests (${response.statusCode}).');
+    }
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Failed to parse hire requests response: $e');
+    }
+    if (decoded is! List) {
+      throw Exception('Unexpected hire requests response.');
+    }
+
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
+  }
+
+  /// Update an existing request's status.
+  static Future<Map<String, dynamic>> updateRequestStatus(
+    String requestId,
+    String status,
+  ) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/requests/$requestId');
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.patch(
+      uri,
+      headers: headers,
+      body: jsonEncode({'status': status}),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update request status (${response.statusCode}).');
+    }
+
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (e) {
+      throw Exception('Failed to parse update request response: $e');
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Unexpected update request response.');
+    }
+
+    return Map<String, dynamic>.from(decoded);
   }
 
   static Future<Map<String, dynamic>> createPost({

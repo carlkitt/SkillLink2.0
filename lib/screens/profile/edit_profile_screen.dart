@@ -93,8 +93,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _locationController.text = profile['location']?.toString() ?? '';
     _educationController.text = profile['education']?.toString() ?? '';
     _workController.text = profile['work']?.toString() ?? '';
-    _skillsController.text = (profile['skills'] as List<dynamic>?)?.cast<String>().join(', ') ?? '';
-    _interestsController.text = (profile['interests'] as List<dynamic>?)?.cast<String>().join(', ') ?? '';
+    _skillsController.text =
+        (profile['skills'] as List<dynamic>?)?.cast<String>().join(', ') ?? '';
+    _interestsController.text =
+        (profile['interests'] as List<dynamic>?)?.cast<String>().join(', ') ??
+        '';
     _avatarUrl = profile['avatarUrl']?.toString() ?? '';
     _coverUrl = profile['coverUrl']?.toString() ?? '';
     _completion = _calculateCompletion();
@@ -160,11 +163,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _completion = _calculateCompletion();
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile updated successfully.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated successfully.')),
+      );
       Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to save profile.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to save profile.')),
+        );
       }
     } finally {
       if (mounted) {
@@ -183,7 +190,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       });
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile photo upload failed.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Profile photo upload failed.')),
+        );
       }
     }
   }
@@ -198,7 +207,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       });
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cover photo upload failed.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Cover photo upload failed.')),
+        );
       }
     }
   }
@@ -213,11 +224,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       builder: (context) {
         return AlertDialog(
           backgroundColor: AppColors.surfacePrimary,
-          title: const Text('Discard changes?', style: TextStyle(color: Colors.white)),
-          content: const Text('You have unsaved changes. Leave without saving?', style: TextStyle(color: Colors.white70)),
+          title: const Text(
+            'Discard changes?',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: const Text(
+            'You have unsaved changes. Leave without saving?',
+            style: TextStyle(color: Colors.white70),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-            TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Discard')),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Discard'),
+            ),
           ],
         );
       },
@@ -260,7 +283,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               onPressed: _isSaving ? null : _saveProfile,
               child: Text(
                 'Save',
-                style: TextStyle(color: _isSaving ? Colors.white38 : Colors.white, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: _isSaving ? Colors.white38 : Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -276,10 +302,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Unable to load profile.', style: TextStyle(color: Colors.white70)),
+                    const Text(
+                      'Unable to load profile.',
+                      style: TextStyle(color: Colors.white70),
+                    ),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: () => setState(() => _profileFuture = _loadProfile()),
+                      onPressed: () =>
+                          setState(() => _profileFuture = _loadProfile()),
                       child: const Text('Retry'),
                     ),
                   ],
@@ -307,9 +337,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Widget _buildTabBar() {
-    const tabs = ['Basic', 'Personal', 'Location', 'Education', 'Work & Skills'];
+    const tabs = [
+      'Basic',
+      'Personal',
+      'Location',
+      'Education',
+      'Work & Skills',
+    ];
     return ToggleButtons(
-      isSelected: List.generate(tabs.length, (index) => index == _selectedIndex),
+      isSelected: List.generate(
+        tabs.length,
+        (index) => index == _selectedIndex,
+      ),
       onPressed: (index) => setState(() => _selectedIndex = index),
       borderRadius: BorderRadius.circular(16),
       selectedColor: Colors.white,
@@ -342,7 +381,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         );
       case 2:
-        return SingleChildScrollView(child: ProfileLocationTab(locationController: _locationController));
+        return SingleChildScrollView(
+          child: ProfileLocationTab(locationController: _locationController),
+        );
       case 3:
         return SingleChildScrollView(child: _buildEducationTab());
       default:
@@ -360,7 +401,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Education', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
+        const Text(
+          'Education',
+          style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: _educationController,
@@ -369,12 +413,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFF1E1D2A),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
       ],
     );
   }
 }
-

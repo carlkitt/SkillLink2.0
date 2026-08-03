@@ -15,7 +15,13 @@ class ProfileCompletionBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Profile completion', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            const Text(
+              'Profile completion',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             Text('$percentage%', style: const TextStyle(color: Colors.white70)),
           ],
         ),
