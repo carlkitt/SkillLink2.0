@@ -89,7 +89,12 @@ class ApiService {
   /// Create a new post with optional location and uploaded image URLs.
   static Future<List<Map<String, dynamic>>> fetchConversations() async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/conversations');
-    final response = await http.get(uri, headers: {'Accept': 'application/json'});
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+    final response = await http.get(uri, headers: headers);
 
     if (response.statusCode != 200) {
       throw Exception('Failed to load conversations (${response.statusCode}).');
@@ -105,7 +110,12 @@ class ApiService {
 
   static Future<List<Map<String, dynamic>>> fetchConversationMessages(String conversationId) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/conversations/$conversationId/messages');
-    final response = await http.get(uri, headers: {'Accept': 'application/json'});
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+    final response = await http.get(uri, headers: headers);
 
     if (response.statusCode != 200) {
       throw Exception('Failed to load messages (${response.statusCode}).');

@@ -51,10 +51,29 @@ class _MessagesScreenState extends State<MessagesScreen> {
             return LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth >= 1100;
+                if (!isWide) {
+                  return selectedConversation == null
+                      ? Container(
+                          width: constraints.maxWidth,
+                          color: const Color(0xFF16151F),
+                          child: ConversationList(
+                            conversations: _provider.filteredConversations,
+                            selectedConversationId: _provider.selectedConversationId,
+                            searchQuery: _provider.searchQuery,
+                            activeFilter: _provider.activeFilter,
+                            isLoading: _provider.isLoadingConversations,
+                            onSearchChanged: _provider.updateSearchQuery,
+                            onFilterChanged: _provider.updateFilter,
+                            onConversationSelected: _provider.selectConversation,
+                          ),
+                        )
+                      : _buildMobileChatView(selectedConversation);
+                }
+
                 return Row(
                   children: [
                     SizedBox(
-                      width: isWide ? 380 : constraints.maxWidth,
+                      width: 380,
                       child: Container(
                         color: const Color(0xFF16151F),
                         child: ConversationList(
@@ -69,7 +88,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                         ),
                       ),
                     ),
-                    if (isWide) const VerticalDivider(width: 1, color: Color(0xFF292636)),
+                    const VerticalDivider(width: 1, color: Color(0xFF292636)),
                     Expanded(
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -200,6 +219,75 @@ class _MessagesScreenState extends State<MessagesScreen> {
       itemCount: messages.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) => ChatBubble(message: messages[index]),
+    );
+  }
+
+  Widget _buildMobileChatView(ConversationSummary conversation) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: () => _provider.selectedConversationId = null,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E1D2A),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                  child: const Icon(TablerIcons.arrow_left, color: Colors.white70, size: 18),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: _buildHeader(conversation)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Expanded(
+          child: Container(
+            color: const Color(0xFF0D0C14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (conversation.hireRequests.isNotEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: conversation.hireRequests
+                        .map((request) => Padding(
+                              padding: const EdgeInsets.only(bottom: 12.0),
+                              child: HireRequestCard(request: request),
+                            ))
+                        .toList(),
+                  ),
+                if (conversation.applicationRequest != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: ApplicationSentCard(request: conversation.applicationRequest!),
+                  ),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16151F),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: _provider.isLoadingMessages
+                        ? const Center(child: CircularProgressIndicator())
+                        : _buildMessageThread(conversation),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildComposer(),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

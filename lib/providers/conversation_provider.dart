@@ -122,6 +122,7 @@ class ConversationSummary {
 
 class ConversationProvider extends ChangeNotifier {
   final WebSocketService _socketService = WebSocketService();
+  final List<StreamSubscription> _subscriptions = [];
   final List<ConversationSummary> _conversations = [];
   final Map<String, List<MessageItem>> _messages = {};
 
@@ -191,10 +192,11 @@ class ConversationProvider extends ChangeNotifier {
     try {
       final data = await ApiService.fetchConversationMessages(conversationId);
       _messages[conversationId] = data.map((item) => _messageFromJson(item, isOutgoing: false)).toList();
+      _cleanupSocketSubscriptions();
       _socketService.connect('');
-      _socketService.messages.listen(_onIncomingSocketMessage);
-      _socketService.presenceUpdates.listen(_onPresenceUpdate);
-      _socketService.readReceipts.listen(_onReadReceipt);
+      _subscriptions.add(_socketService.messages.listen(_onIncomingSocketMessage));
+      _subscriptions.add(_socketService.presenceUpdates.listen(_onPresenceUpdate));
+      _subscriptions.add(_socketService.readReceipts.listen(_onReadReceipt));
     } catch (_) {
       _messages[conversationId] = [];
     }
@@ -235,15 +237,7 @@ class ConversationProvider extends ChangeNotifier {
       'tempId': message.id,
     });
 
-    Future.delayed(const Duration(milliseconds: 600), () {
-      _updateMessageStatus(conversationId, message.id, MessageStatus.sent);
-      Future.delayed(const Duration(seconds: 1), () {
-        _updateMessageStatus(conversationId, message.id, MessageStatus.delivered);
-        Future.delayed(const Duration(seconds: 2), () {
-          _updateMessageStatus(conversationId, message.id, MessageStatus.read);
-        });
-      });
-    });
+    _updateMessageStatus(conversationId, message.id, MessageStatus.sent);
   }
 
   void _onIncomingSocketMessage(Map<String, dynamic> data) {
@@ -287,6 +281,13 @@ class ConversationProvider extends ChangeNotifier {
 
     messages[index] = current.copyWith(status: status);
     notifyListeners();
+  }
+
+  void _cleanupSocketSubscriptions() {
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+    _subscriptions.clear();
   }
 
   ConversationSummary _conversationFromJson(Map<String, dynamic> json) {
@@ -340,6 +341,7 @@ class ConversationProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _cleanupSocketSubscriptions();
     _socketService.dispose();
     super.dispose();
   }
