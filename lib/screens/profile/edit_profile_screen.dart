@@ -227,8 +227,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: _onWillPop,
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (Object? result) { return _onWillPop(); },
       child: Scaffold(
         backgroundColor: const Color(0xFF0D0C14),
         appBar: AppBar(

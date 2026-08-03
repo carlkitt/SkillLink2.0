@@ -4,7 +4,12 @@ function _normalizeTextField(value) {
   if (value == null) {
     return undefined;
   }
-  return String(value).trim();
+
+  final normalized = String(value).trim();
+  if (normalized.length === 0) {
+    return undefined;
+  }
+  return normalized;
 }
 
 function _normalizeArrayField(value) {
@@ -140,6 +145,15 @@ async function updateCurrentUser(req, res, deps = {}) {
     return res.status(200).json(updatedUser);
   } catch (error) {
     console.error(error);
+
+    if (error && error.name === 'ValidationError') {
+      return res.status(400).json({ message: 'Invalid profile data.' });
+    }
+
+    if (error && error.code === 11000) {
+      return res.status(409).json({ message: 'Username, email, or phone already in use.' });
+    }
+
     return res.status(500).json({ message: 'An unexpected server error occurred.' });
   }
 }

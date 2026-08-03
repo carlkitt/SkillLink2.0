@@ -141,7 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           MaterialPageRoute(builder: (_) => const EditProfileScreen()),
                                         );
                                         if (updated == true) {
-                                          setState(() => _loadData());
+                                          _loadData();
                                         }
                                       }
                                     : null,

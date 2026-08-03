@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tabler_icons/tabler_icons.dart';
 
 class ProfilePhotosTab extends StatelessWidget {
   final String profilePhotoUrl;
@@ -81,7 +82,7 @@ class ProfilePhotosTab extends StatelessWidget {
     return Container(
       color: const Color(0xFF1E1D2A),
       child: const Center(
-        child: Icon(Icons.photo_camera_outlined, color: Colors.white24, size: 48),
+        child: Icon(TablerIcons.camera, color: Colors.white24, size: 48),
       ),
     );
   }
