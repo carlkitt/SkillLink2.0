@@ -74,20 +74,32 @@ class _NearbyScreenState extends State<NearbyScreen> {
 
       final position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.best);
       final place = await _reverseGeocode(position.latitude, position.longitude);
-      final nearbyPosts = await ApiService.fetchNearbyPosts(
-        lat: position.latitude,
-        lng: position.longitude,
-        radiusKm: _radiusKm,
-        skill: _selectedSkill,
-      );
 
       setState(() {
         _currentLocation = LatLng(position.latitude, position.longitude);
         _currentPlace = place;
         _locationLoading = false;
-        _postsLoading = false;
-        _nearbyPosts = nearbyPosts;
       });
+
+      try {
+        final nearbyPosts = await ApiService.fetchNearbyPosts(
+          lat: position.latitude,
+          lng: position.longitude,
+          radiusKm: _radiusKm,
+          skill: _selectedSkill,
+        );
+
+        setState(() {
+          _nearbyPosts = nearbyPosts;
+          _postsLoading = false;
+        });
+      } catch (error) {
+        setState(() {
+          _postsLoading = false;
+          _postsError = error.toString();
+          _nearbyPosts = [];
+        });
+      }
     } catch (error) {
       setState(() {
         _locationLoading = false;
@@ -95,6 +107,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
         _locationError = error.toString();
         _currentPlace = 'Location unavailable';
         _nearbyPosts = [];
+        _currentLocation = null;
       });
     }
   }
