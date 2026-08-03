@@ -41,6 +41,53 @@ class ApiService {
     return profile;
   }
 
+  /// Fetch current authenticated user's profile.
+  static Future<Map<String, dynamic>> fetchCurrentUser() async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/me');
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load current user profile (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw Exception('Unexpected current user response.');
+    }
+
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  /// Update the current authenticated user's profile.
+  static Future<Map<String, dynamic>> updateCurrentUser(Map<String, dynamic> updates) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/me');
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.patch(uri, headers: headers, body: jsonEncode(updates));
+    if (response.statusCode != 200) {
+      throw Exception('Failed to update profile (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw Exception('Unexpected update profile response.');
+    }
+
+    return Map<String, dynamic>.from(decoded);
+  }
+
   /// Fetch posts belonging to a given user.
   static Future<List<Map<String, dynamic>>> fetchUserPosts(String userId) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/users/$userId/posts');

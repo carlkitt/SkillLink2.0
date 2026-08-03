@@ -1,30 +1,10 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const { normalizePhone, validatePhilippinePhone } = require('../utils/phone');
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret';
-
-function normalizePhone(phone) {
-  const trimmed = (phone || '').trim();
-  if (!trimmed) {
-    return null;
-  }
-
-  if (/^09\d{9}$/.test(trimmed)) {
-    return `+63${trimmed.slice(1)}`;
-  }
-
-  if (/^\+639\d{9}$/.test(trimmed)) {
-    return trimmed;
-  }
-
-  return null;
-}
-
-function validatePhilippinePhone(phone) {
-  return normalizePhone(phone) !== null;
-}
 
 async function signup(req, res, deps = {}) {
   const UserModel = deps.User || require('../models/user');
