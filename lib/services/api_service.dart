@@ -463,6 +463,10 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> replyComment(String commentId, String text) async {
+    if (commentId.trim().isEmpty) {
+      throw ArgumentError('Comment id cannot be empty.');
+    }
+
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/comments/$commentId/reply');
     final headers = {
       'Content-Type': 'application/json',
@@ -492,6 +496,10 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> likeComment(String commentId) async {
+    if (commentId.trim().isEmpty) {
+      throw ArgumentError('Comment id cannot be empty.');
+    }
+
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/comments/$commentId/like');
     final headers = <String, String>{'Accept': 'application/json'};
     final authToken = AuthProvider.token;

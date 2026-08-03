@@ -44,6 +44,14 @@ class _CommentComposerState extends State<CommentComposer> {
       if (mounted) {
         _controller.clear();
       }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unable to submit comment. Please try again.'),
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
@@ -113,7 +121,7 @@ class _CommentComposerState extends State<CommentComposer> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: _submitting
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
                     : Text(widget.mode == ComposerMode.reply ? 'Reply' : 'Send', style: const TextStyle(color: AppColors.textPrimary)),
               ),
             ],

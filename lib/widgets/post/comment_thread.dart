@@ -63,8 +63,9 @@ class CommentThread extends StatelessWidget {
   List<Map<String, dynamic>> _normalizeComments(dynamic value) {
     if (value is List) {
       return value
+          .whereType<Map>()
           .map<Map<String, dynamic>>(
-            (item) => Map<String, dynamic>.from(item as Map),
+            (item) => Map<String, dynamic>.from(item),
           )
           .toList();
     }
@@ -90,8 +91,9 @@ class _CommentCard extends StatelessWidget {
     final avatarUrl = comment['authorAvatarUrl']?.toString();
     final text = comment['text']?.toString() ?? '';
     final time = comment['createdAt']?.toString();
-    final likes = (comment['likes'] as int?) ?? 0;
-    final liked = comment['liked'] as bool? ?? false;
+    final likes = int.tryParse(comment['likes']?.toString() ?? '') ?? 0;
+    final liked = comment['liked'] == true;
+    final commentId = comment['id']?.toString() ?? '';
     final replyCount = _normalizeComments(comment['replies']).length;
 
     return Container(
@@ -111,7 +113,7 @@ class _CommentCard extends StatelessWidget {
                 radius: 18,
                 backgroundImage:
                     avatarUrl != null && avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
-                backgroundColor: Colors.grey.shade800,
+                backgroundColor: AppColors.surfacePrimary,
                 child: avatarUrl == null || avatarUrl.isEmpty
                     ? Text(author.isNotEmpty ? author[0] : 'U', style: const TextStyle(color: AppColors.textPrimary))
                     : null,
@@ -159,7 +161,7 @@ class _CommentCard extends StatelessWidget {
           Row(
             children: [
               InkWell(
-                onTap: () => onLike(comment['id']?.toString() ?? ''),
+                onTap: commentId.isEmpty ? null : () => onLike(commentId),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                   child: Row(

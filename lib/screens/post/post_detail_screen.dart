@@ -27,10 +27,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Future<void> _submitComment(String text) async {
     if (_replyTarget != null) {
-      await ApiService.replyComment(_replyTarget!['id']?.toString() ?? '', text);
+      final replyId = _replyTarget!['id']?.toString() ?? '';
+      if (replyId.isEmpty) {
+        throw ArgumentError('Reply target id cannot be empty.');
+      }
+      await ApiService.replyComment(replyId, text);
     } else {
+      if (widget.postId.isEmpty) {
+        throw ArgumentError('Post id cannot be empty.');
+      }
       await ApiService.createComment(widget.postId, text);
     }
+
+    if (!mounted) return;
     setState(() {
       _replyTarget = null;
       _postFuture = ApiService.fetchPostById(widget.postId);
@@ -38,7 +47,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _handleLikeComment(String commentId) async {
+    if (commentId.isEmpty) {
+      throw ArgumentError('Comment id cannot be empty.');
+    }
     await ApiService.likeComment(commentId);
+    if (!mounted) return;
     setState(() {
       _postFuture = ApiService.fetchPostById(widget.postId);
     });
@@ -89,17 +102,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
           final post = snapshot.data ?? {};
           final comments = _normalizeComments(post['comments']);
-          final author = post['authorName'] as String? ?? 'Unknown';
-          final title = post['title'] as String? ?? 'Post';
-          final body = post['text'] as String? ?? '';
-          final skill = post['skill'] as String? ?? 'Skill';
-          final likes = (post['likes'] as int?) ?? 0;
+          final author = post['authorName']?.toString() ?? 'Unknown';
+          final title = post['title']?.toString() ?? 'Post';
+          final body = post['text']?.toString() ?? '';
+          final skill = post['skill']?.toString() ?? 'Skill';
+          final likes = int.tryParse(post['likes']?.toString() ?? '') ?? 0;
           final commentCount = comments.length;
-          final shares = (post['shares'] as int?) ?? 0;
-          final images = (post['images'] as List<dynamic>?)?.cast<String>() ?? [];
+          final shares = int.tryParse(post['shares']?.toString() ?? '') ?? 0;
+          final images = post['images'] is List
+              ? (post['images'] as List).whereType<String>().toList()
+              : <String>[];
           final timestamp = post['createdAt']?.toString();
           final authorHandle = post['authorHandle']?.toString() ?? '';
-          final verified = post['authorVerified'] as bool? ?? false;
+          final verified = post['authorVerified'] == true;
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -323,7 +338,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   List<Map<String, dynamic>> _normalizeComments(dynamic value) {
     if (value is List) {
-      return value.map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item as Map)).toList();
+      return value
+          .whereType<Map>()
+          .map<Map<String, dynamic>>((item) => Map<String, dynamic>.from(item))
+          .toList();
     }
     return [];
   }
