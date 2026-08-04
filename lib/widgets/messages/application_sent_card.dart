@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../providers/conversation_provider.dart';
+import '../../services/navigation_service.dart';
 
 class ApplicationSentCard extends StatelessWidget {
   final RequestCardItem request;
 
-  const ApplicationSentCard({Key? key, required this.request}) : super(key: key);
+  const ApplicationSentCard({Key? key, required this.request})
+    : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,11 @@ class ApplicationSentCard extends StatelessWidget {
               const Expanded(
                 child: Text(
                   'Application Sent',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
                 ),
               ),
               Container(
@@ -34,7 +40,10 @@ class ApplicationSentCard extends StatelessWidget {
                   color: const Color(0xFF2C273C),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 child: Text(
                   request.status,
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -55,7 +64,10 @@ class ApplicationSentCard extends StatelessWidget {
                   color: const Color(0xFF27223A),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 child: Text(
                   request.skillTag,
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -68,7 +80,14 @@ class ApplicationSentCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    if (request.postId.isNotEmpty) {
+                      PostNavigationService.openPostDetail(
+                        context,
+                        postId: request.postId,
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Color(0xFF534AB7)),
@@ -79,7 +98,14 @@ class ApplicationSentCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    if (request.postId.isNotEmpty) {
+                      PostNavigationService.openPostDetail(
+                        context,
+                        postId: request.postId,
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Color(0xFF292636)),
@@ -88,7 +114,7 @@ class ApplicationSentCard extends StatelessWidget {
                 ),
               ),
             ],
-          )
+          ),
         ],
       ),
     );

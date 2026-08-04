@@ -82,6 +82,7 @@ class RequestCardItem {
   final String status;
   final String skillTag;
   final String description;
+  final String postId;
 
   RequestCardItem({
     required this.id,
@@ -89,6 +90,7 @@ class RequestCardItem {
     required this.status,
     required this.skillTag,
     required this.description,
+    this.postId = '',
   });
 }
 
@@ -142,7 +144,12 @@ class ConversationProvider extends ChangeNotifier {
       items = items.where((item) => item.isArchived).toList();
     }
     if (searchQuery.isNotEmpty) {
-      items = items.where((item) => item.name.toLowerCase().contains(searchQuery.toLowerCase())).toList();
+      items = items
+          .where(
+            (item) =>
+                item.name.toLowerCase().contains(searchQuery.toLowerCase()),
+          )
+          .toList();
     }
     return items;
   }
@@ -150,7 +157,9 @@ class ConversationProvider extends ChangeNotifier {
   ConversationSummary? get selectedConversation {
     if (selectedConversationId == null) return null;
     try {
-      return _conversations.firstWhere((conversation) => conversation.id == selectedConversationId);
+      return _conversations.firstWhere(
+        (conversation) => conversation.id == selectedConversationId,
+      );
     } catch (_) {
       return null;
     }
@@ -191,11 +200,17 @@ class ConversationProvider extends ChangeNotifier {
 
     try {
       final data = await ApiService.fetchConversationMessages(conversationId);
-      _messages[conversationId] = data.map((item) => _messageFromJson(item, isOutgoing: false)).toList();
+      _messages[conversationId] = data
+          .map((item) => _messageFromJson(item, isOutgoing: false))
+          .toList();
       _cleanupSocketSubscriptions();
       _socketService.connect('');
-      _subscriptions.add(_socketService.messages.listen(_onIncomingSocketMessage));
-      _subscriptions.add(_socketService.presenceUpdates.listen(_onPresenceUpdate));
+      _subscriptions.add(
+        _socketService.messages.listen(_onIncomingSocketMessage),
+      );
+      _subscriptions.add(
+        _socketService.presenceUpdates.listen(_onPresenceUpdate),
+      );
       _subscriptions.add(_socketService.readReceipts.listen(_onReadReceipt));
     } catch (_) {
       _messages[conversationId] = [];
@@ -255,7 +270,9 @@ class ConversationProvider extends ChangeNotifier {
     if (conversationId == null || presenceText == null) return;
 
     try {
-      final conversation = _conversations.firstWhere((item) => item.id == conversationId);
+      final conversation = _conversations.firstWhere(
+        (item) => item.id == conversationId,
+      );
       conversation.presenceText = presenceText;
       notifyListeners();
     } catch (_) {
@@ -270,7 +287,11 @@ class ConversationProvider extends ChangeNotifier {
     _updateMessageStatus(conversationId, messageId, MessageStatus.read);
   }
 
-  void _updateMessageStatus(String conversationId, String messageId, MessageStatus status) {
+  void _updateMessageStatus(
+    String conversationId,
+    String messageId,
+    MessageStatus status,
+  ) {
     final messages = _messages[conversationId];
     if (messages == null) return;
     final index = messages.indexWhere((message) => message.id == messageId);
@@ -292,21 +313,29 @@ class ConversationProvider extends ChangeNotifier {
 
   ConversationSummary _conversationFromJson(Map<String, dynamic> json) {
     return ConversationSummary(
-      id: json['id']?.toString() ?? '',
+      id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Unknown',
-      avatarUrl: json['avatarUrl']?.toString() ?? 'https://via.placeholder.com/150',
+      avatarUrl:
+          json['avatarUrl']?.toString() ??
+          'https://ui-avatars.com/api/?name=${Uri.encodeComponent(json['name']?.toString() ?? 'Unknown')}&background=534AB7&color=ffffff',
       latestMessagePreview: json['latestMessagePreview']?.toString() ?? '',
       latestMessageTime: json['latestMessageTime']?.toString() ?? '',
       isGroup: json['isGroup'] as bool? ?? false,
       isArchived: json['isArchived'] as bool? ?? false,
       hasUnread: json['hasUnread'] as bool? ?? false,
       presenceText: json['presenceText']?.toString() ?? 'Active now',
-      hireRequests: (json['hireRequests'] as List<dynamic>?)
-              ?.map((item) => _requestFromJson(Map<String, dynamic>.from(item as Map)))
+      hireRequests:
+          (json['hireRequests'] as List<dynamic>?)
+              ?.map(
+                (item) =>
+                    _requestFromJson(Map<String, dynamic>.from(item as Map)),
+              )
               .toList() ??
           [],
       applicationRequest: json['applicationRequest'] != null
-          ? _requestFromJson(Map<String, dynamic>.from(json['applicationRequest'] as Map))
+          ? _requestFromJson(
+              Map<String, dynamic>.from(json['applicationRequest'] as Map),
+            )
           : null,
     );
   }
@@ -318,21 +347,37 @@ class ConversationProvider extends ChangeNotifier {
       status: json['status']?.toString() ?? 'Pending',
       skillTag: json['skillTag']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
+      postId: json['postId']?.toString() ?? json['post_id']?.toString() ?? '',
     );
   }
 
-  MessageItem _messageFromJson(Map<String, dynamic> json, {required bool isOutgoing}) {
+  MessageItem _messageFromJson(
+    Map<String, dynamic> json, {
+    required bool isOutgoing,
+  }) {
+    final timestamp =
+        json['timestamp']?.toString() ?? json['createdAt']?.toString();
     return MessageItem(
-      id: json['id']?.toString() ?? _randomId(),
+      id: json['id']?.toString() ?? json['_id']?.toString() ?? _randomId(),
       text: json['text']?.toString() ?? '',
-      timestamp: json['timestamp']?.toString() ?? _clockTime(),
+      timestamp: timestamp ?? _clockTime(),
       isOutgoing: isOutgoing,
       status: MessageStatus.sent,
-      mediaUrls: (json['mediaUrls'] as List<dynamic>?)?.map((item) => item.toString()).toList() ?? [],
+      mediaUrls:
+          (json['mediaUrls'] as List<dynamic>?)
+              ?.map((item) => item.toString())
+              .toList() ??
+          (json['attachments'] as List<dynamic>?)
+              ?.map((item) => item.toString())
+              .toList() ??
+          [],
     );
   }
 
-  String _randomId() => List<int>.generate(16, (_) => Random().nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  String _randomId() => List<int>.generate(
+    16,
+    (_) => Random().nextInt(256),
+  ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
   String _clockTime() {
     final now = DateTime.now();
@@ -346,4 +391,3 @@ class ConversationProvider extends ChangeNotifier {
     super.dispose();
   }
 }
-

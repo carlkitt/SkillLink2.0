@@ -2,8 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
 import '../../constants.dart';
+import '../../providers/auth_provider.dart';
+import '../../screens/home/home_screen.dart';
+import '../../screens/messages/messages_screen.dart';
+import '../../screens/nearby/nearby_screen.dart';
+import '../../screens/post/create_post_screen.dart';
+import '../../screens/profile/profile_screen.dart';
+import '../../services/auth_guard.dart';
 import '../../services/api_service.dart';
 import '../../services/upload_service.dart';
+import '../../widgets/navigation/app_nav_rail.dart';
 import '../../widgets/profile/profile_completion_bar.dart';
 import '../../widgets/profile/edit_profile_tabs/profile_basic_tab.dart';
 import '../../widgets/profile/edit_profile_tabs/profile_location_tab.dart';
@@ -40,6 +48,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   @override
   void initState() {
     super.initState();
+    if (!requireAuth(context)) return;
     _profileFuture = _loadProfile();
     _attachListeners();
   }
@@ -251,89 +260,152 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: !_hasChanges,
-      onPopInvokedWithResult: (bool didPop, Object? result) async {
-        if (!didPop) {
-          final navigator = Navigator.of(context);
-          final shouldDiscard = await _onWillPop();
-          if (shouldDiscard && mounted) {
-            navigator.pop(false);
-          }
-        }
-      },
-      child: Scaffold(
-        backgroundColor: AppColors.bgPrimary,
-        appBar: AppBar(
-          backgroundColor: AppColors.surfacePrimary,
-          elevation: 0,
-          centerTitle: true,
-          title: const Text('Edit Profile'),
-          leading: IconButton(
-            icon: const Icon(TablerIcons.arrow_left),
-            onPressed: () async {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 1000;
+        return PopScope(
+          canPop: !_hasChanges,
+          onPopInvokedWithResult: (bool didPop, Object? result) async {
+            if (!didPop) {
               final navigator = Navigator.of(context);
-              if (await _onWillPop()) {
+              final shouldDiscard = await _onWillPop();
+              if (shouldDiscard && mounted) {
                 navigator.pop(false);
               }
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: _isSaving ? null : _saveProfile,
-              child: Text(
-                'Save',
-                style: TextStyle(
-                  color: _isSaving ? Colors.white38 : Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+            }
+          },
+          child: Scaffold(
+            backgroundColor: AppColors.bgPrimary,
+            appBar: AppBar(
+              backgroundColor: AppColors.surfacePrimary,
+              elevation: 0,
+              centerTitle: true,
+              title: const Text('Edit Profile'),
+              leading: IconButton(
+                icon: const Icon(TablerIcons.arrow_left),
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  if (await _onWillPop()) {
+                    navigator.pop(false);
+                  }
+                },
               ),
-            ),
-          ],
-        ),
-        body: FutureBuilder<Map<String, dynamic>>(
-          future: _profileFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'Unable to load profile.',
-                      style: TextStyle(color: Colors.white70),
+              actions: [
+                TextButton(
+                  onPressed: _isSaving ? null : _saveProfile,
+                  child: Text(
+                    'Save',
+                    style: TextStyle(
+                      color: _isSaving ? Colors.white38 : Colors.white,
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () =>
-                          setState(() => _profileFuture = _loadProfile()),
-                      child: const Text('Retry'),
-                    ),
-                  ],
+                  ),
                 ),
-              );
-            }
-
-            return Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              ],
+            ),
+            body: SafeArea(
+              child: Row(
                 children: [
-                  ProfileCompletionBar(percentage: _completion),
-                  const SizedBox(height: 18),
-                  _buildTabBar(),
-                  const SizedBox(height: 18),
-                  Expanded(child: _buildTabContent()),
+                  AppNavRail(
+                    activeItem: AppNavItem.profile,
+                    compact: compact,
+                    onItemSelected: _handleNavSelection,
+                    onViewProfile: _openProfile,
+                  ),
+                  Expanded(
+                    child: FutureBuilder<Map<String, dynamic>>(
+                      future: _profileFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'Unable to load profile.',
+                                  style: TextStyle(color: Colors.white70),
+                                ),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () => setState(
+                                    () => _profileFuture = _loadProfile(),
+                                  ),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        return Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ProfileCompletionBar(percentage: _completion),
+                              const SizedBox(height: 18),
+                              _buildTabBar(),
+                              const SizedBox(height: 18),
+                              Expanded(child: _buildTabContent()),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
+  }
+
+  void _handleNavSelection(AppNavItem item) {
+    switch (item) {
+      case AppNavItem.home:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+        break;
+      case AppNavItem.nearby:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const NearbyScreen()),
+        );
+        break;
+      case AppNavItem.post:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+        );
+        break;
+      case AppNavItem.messages:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MessagesScreen()),
+        );
+        break;
+      case AppNavItem.profile:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+        );
+        break;
+    }
+  }
+
+  void _openProfile() {
+    final userId = AuthProvider.userId ?? '';
+    if (userId.isEmpty) {
+      return;
+    }
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
   }
 
   Widget _buildTabBar() {

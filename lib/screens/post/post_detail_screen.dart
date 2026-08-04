@@ -2,14 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
 import '../../constants.dart';
+import '../../models/post.dart';
+import '../../providers/auth_provider.dart';
+import '../../screens/home/home_screen.dart';
+import '../../screens/messages/messages_screen.dart';
+import '../../screens/nearby/nearby_screen.dart';
+import '../../screens/post/create_post_screen.dart';
+import '../../screens/profile/profile_screen.dart';
+import '../../services/auth_guard.dart';
 import '../../services/api_service.dart';
+import '../../services/navigation_service.dart';
+import '../../widgets/navigation/app_nav_rail.dart';
 import '../../widgets/post/comment_composer.dart';
 import '../../widgets/post/comment_thread.dart';
+import '../../widgets/post/post_action_bar.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final String postId;
+  final bool focusCommentsOnOpen;
 
-  const PostDetailScreen({super.key, required this.postId});
+  const PostDetailScreen({
+    super.key,
+    required this.postId,
+    this.focusCommentsOnOpen = false,
+  });
 
   @override
   State<PostDetailScreen> createState() => _PostDetailScreenState();
@@ -18,11 +34,21 @@ class PostDetailScreen extends StatefulWidget {
 class _PostDetailScreenState extends State<PostDetailScreen> {
   late Future<Map<String, dynamic>> _postFuture;
   Map<String, dynamic>? _replyTarget;
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _commentFocusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
+    if (!requireAuth(context)) return;
     _postFuture = ApiService.fetchPostById(widget.postId);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    _commentFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _submitComment(String text) async {
@@ -65,87 +91,215 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
-      appBar: AppBar(
-        backgroundColor: AppColors.surfacePrimary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(TablerIcons.arrow_left),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text('Post'),
-      ),
-      body: FutureBuilder<Map<String, dynamic>>(
-        future: _postFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 1000;
+        return Scaffold(
+          backgroundColor: AppColors.bgPrimary,
+          appBar: AppBar(
+            backgroundColor: AppColors.surfacePrimary,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(TablerIcons.arrow_left),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            title: const Text('Post'),
+          ),
+          body: SafeArea(
+            child: Row(
+              children: [
+                AppNavRail(
+                  activeItem: AppNavItem.home,
+                  compact: compact,
+                  onItemSelected: _handleNavSelection,
+                  onViewProfile: _openProfile,
+                ),
+                Expanded(
+                  child: FutureBuilder<Map<String, dynamic>>(
+                    future: _postFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Failed to load post', style: TextStyle(color: AppColors.textPrimary)),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                    onPressed: () => setState(() => _postFuture = ApiService.fetchPostById(widget.postId)),
-                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentPrimary),
-                    child: const Text('Retry'),
-                  ),
-                ],
-              ),
-            );
-          }
-
-          final post = snapshot.data ?? {};
-          final comments = _normalizeComments(post['comments']);
-          final author = post['authorName']?.toString() ?? 'Unknown';
-          final title = post['title']?.toString() ?? 'Post';
-          final body = post['text']?.toString() ?? '';
-          final skill = post['skill']?.toString() ?? 'Skill';
-          final likes = int.tryParse(post['likes']?.toString() ?? '') ?? 0;
-          final commentCount = comments.length;
-          final shares = int.tryParse(post['shares']?.toString() ?? '') ?? 0;
-          final images = post['images'] is List
-              ? (post['images'] as List).whereType<String>().toList()
-              : <String>[];
-          final timestamp = post['createdAt']?.toString();
-          final authorHandle = post['authorHandle']?.toString() ?? '';
-          final verified = post['authorVerified'] == true;
-
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 1000;
-              return Padding(
-                padding: const EdgeInsets.all(14),
-                child: isWide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 2,
-                            child: _buildPostPanel(author, authorHandle, verified, timestamp, title, body, images, skill, likes, commentCount, shares),
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Text(
+                                'Failed to load post',
+                                style: TextStyle(color: AppColors.textPrimary),
+                              ),
+                              const SizedBox(height: 12),
+                              ElevatedButton(
+                                onPressed: () => setState(
+                                  () => _postFuture = ApiService.fetchPostById(
+                                    widget.postId,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.accentPrimary,
+                                ),
+                                child: const Text('Retry'),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 14),
-                          SizedBox(width: 420, child: _buildCommentsPanel(comments)),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          _buildPostPanel(author, authorHandle, verified, timestamp, title, body, images, skill, likes, commentCount, shares),
-                          const SizedBox(height: 14),
-                          Expanded(child: _buildCommentsPanel(comments)),
-                        ],
-                      ),
-              );
-            },
-          );
-        },
-      ),
+                        );
+                      }
+
+                      final post = snapshot.data ?? {};
+                      final comments = _normalizeComments(post['comments']);
+                      final author =
+                          post['authorName']?.toString() ?? 'Unknown';
+                      final title = post['title']?.toString() ?? 'Post';
+                      final body = post['text']?.toString() ?? '';
+                      final skill = post['skill']?.toString() ?? 'Skill';
+                      final likes =
+                          int.tryParse(post['likes']?.toString() ?? '') ?? 0;
+                      final commentCount = comments.length;
+                      final shares =
+                          int.tryParse(post['shares']?.toString() ?? '') ?? 0;
+                      final images = post['images'] is List
+                          ? (post['images'] as List)
+                                .whereType<String>()
+                                .toList()
+                          : <String>[];
+                      final timestamp = post['createdAt']?.toString();
+                      final authorHandle =
+                          post['authorHandle']?.toString() ?? '';
+                      final verified = post['authorVerified'] == true;
+                      final postType =
+                          post['type']?.toString() ?? 'announcement';
+                      final authorId =
+                          post['authorId']?.toString() ??
+                          post['author']?['id']?.toString() ??
+                          post['author']?['_id']?.toString() ??
+                          '';
+
+                      if (widget.focusCommentsOnOpen && mounted) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (!mounted) return;
+                          _scrollController.animateTo(
+                            _scrollController.position.maxScrollExtent,
+                            duration: const Duration(milliseconds: 250),
+                            curve: Curves.easeOut,
+                          );
+                          FocusScope.of(
+                            context,
+                          ).requestFocus(_commentFocusNode);
+                        });
+                      }
+
+                      final isWide = constraints.maxWidth >= 1000;
+                      return Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: isWide
+                            ? Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: _buildPostPanel(
+                                      author,
+                                      authorHandle,
+                                      verified,
+                                      timestamp,
+                                      title,
+                                      body,
+                                      images,
+                                      skill,
+                                      likes,
+                                      commentCount,
+                                      shares,
+                                      postType,
+                                      authorId,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  SizedBox(
+                                    width: 420,
+                                    child: _buildCommentsPanel(comments),
+                                  ),
+                                ],
+                              )
+                            : Column(
+                                children: [
+                                  _buildPostPanel(
+                                    author,
+                                    authorHandle,
+                                    verified,
+                                    timestamp,
+                                    title,
+                                    body,
+                                    images,
+                                    skill,
+                                    likes,
+                                    commentCount,
+                                    shares,
+                                    postType,
+                                    authorId,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Expanded(
+                                    child: _buildCommentsPanel(comments),
+                                  ),
+                                ],
+                              ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
+  }
+
+  void _handleNavSelection(AppNavItem item) {
+    switch (item) {
+      case AppNavItem.home:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+        break;
+      case AppNavItem.nearby:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const NearbyScreen()),
+        );
+        break;
+      case AppNavItem.post:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+        );
+        break;
+      case AppNavItem.messages:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const MessagesScreen()),
+        );
+        break;
+      case AppNavItem.profile:
+        final userId = AuthProvider.userId ?? '';
+        if (userId.isEmpty) {
+          return;
+        }
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
+        );
+        break;
+    }
+  }
+
+  void _openProfile() {
+    final userId = AuthProvider.userId ?? '';
+    if (userId.isEmpty) {
+      return;
+    }
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
   }
 
   Widget _buildPostPanel(
@@ -160,6 +314,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     int likes,
     int commentCount,
     int shares,
+    String postType,
+    String authorId,
   ) {
     return Container(
       decoration: BoxDecoration(
@@ -173,10 +329,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: Colors.purple,
-                child: Text(author.isNotEmpty ? author[0] : 'U', style: const TextStyle(color: AppColors.textPrimary)),
+              GestureDetector(
+                onTap: authorId.isNotEmpty
+                    ? () => PostNavigationService.openProfile(
+                        context,
+                        userId: authorId,
+                      )
+                    : null,
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: Colors.purple,
+                  child: Text(
+                    author.isNotEmpty ? author[0] : 'U',
+                    style: const TextStyle(color: AppColors.textPrimary),
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -185,13 +352,39 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(author, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+                        GestureDetector(
+                          onTap: authorId.isNotEmpty
+                              ? () => PostNavigationService.openProfile(
+                                  context,
+                                  userId: authorId,
+                                )
+                              : null,
+                          child: Text(
+                            author,
+                            style: const TextStyle(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                         if (verified) ...[
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(color: AppColors.accentPrimary, borderRadius: BorderRadius.circular(10)),
-                            child: const Text('Verified', style: TextStyle(color: AppColors.textPrimary, fontSize: 11)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentPrimary,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'Verified',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 11,
+                              ),
+                            ),
                           ),
                         ],
                       ],
@@ -200,9 +393,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     Row(
                       children: [
                         if (authorHandle.isNotEmpty)
-                          Text('@$authorHandle', style: const TextStyle(color: AppColors.textHint, fontSize: 12)),
+                          Text(
+                            '@$authorHandle',
+                            style: const TextStyle(
+                              color: AppColors.textHint,
+                              fontSize: 12,
+                            ),
+                          ),
                         if (authorHandle.isNotEmpty) const SizedBox(width: 8),
-                        Text(_formatTimeAgo(timestamp), style: const TextStyle(color: AppColors.textHint, fontSize: 12)),
+                        Text(
+                          _formatTimeAgo(timestamp),
+                          style: const TextStyle(
+                            color: AppColors.textHint,
+                            fontSize: 12,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -211,9 +416,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(title, style: const TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           const SizedBox(height: 14),
-          Text(body, style: const TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+          Text(
+            body,
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 14,
+            ),
+          ),
           if (images.isNotEmpty) ...[
             const SizedBox(height: 14),
             _buildImageGrid(images),
@@ -221,18 +439,51 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(color: AppColors.surfaceSecondary, borderRadius: BorderRadius.circular(12)),
-            child: Text(skill, style: const TextStyle(color: AppColors.accentPrimary, fontWeight: FontWeight.w600)),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSecondary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              skill,
+              style: const TextStyle(
+                color: AppColors.accentPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _PostActionButton(icon: TablerIcons.heart, label: 'Like', count: likes),
-              _PostActionButton(icon: TablerIcons.message, label: 'Comment', count: commentCount),
-              _PostActionButton(icon: TablerIcons.share, label: 'Share', count: shares),
-              _PostActionButton(icon: TablerIcons.send, label: 'Hire'),
-            ],
+          PostActionBar(
+            post: Post.fromJson({
+              '_id': widget.postId,
+              'title': title,
+              'body': body,
+              'skill': skill,
+              'likes': likes,
+              'comments': commentCount,
+              'shares': shares,
+              'images': images,
+              'type': postType,
+              'author': {'name': author},
+            }),
+            likeCount: likes,
+            commentCount: commentCount,
+            shareCount: shares,
+            onCommentTap: () => PostNavigationService.openPostDetail(
+              context,
+              postId: widget.postId,
+              focusComments: true,
+            ),
+            onShareTap: () => PostNavigationService.openShareComposer(
+              context,
+              title: title,
+              initialText: body,
+            ),
+            onPrimaryTap: () => PostNavigationService.handlePrimaryAction(
+              context,
+              type: postType,
+              postId: widget.postId,
+              userId: null,
+            ),
           ),
         ],
       ),
@@ -253,11 +504,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
             decoration: BoxDecoration(
               color: AppColors.surfaceSecondary,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(18),
+              ),
             ),
             child: Text(
               'Comments (${comments.length})',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
           Expanded(
@@ -276,7 +533,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             padding: const EdgeInsets.all(14),
             child: CommentComposer(
               onSubmit: _submitComment,
-              mode: _replyTarget != null ? ComposerMode.reply : ComposerMode.newComment,
+              mode: _replyTarget != null
+                  ? ComposerMode.reply
+                  : ComposerMode.newComment,
               placeholder: _replyTarget != null
                   ? 'Reply to @${_replyTarget!['authorHandle'] ?? 'user'}…'
                   : 'Write a comment…',
@@ -298,7 +557,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (images.length == 1) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(14),
-        child: Image.network(images.first, fit: BoxFit.cover, height: 240, width: double.infinity),
+        child: Image.network(
+          images.first,
+          fit: BoxFit.cover,
+          height: 240,
+          width: double.infinity,
+        ),
       );
     }
 
@@ -318,7 +582,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: Image.network(images[1], fit: BoxFit.cover, width: double.infinity),
+                    child: Image.network(
+                      images[1],
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    ),
                   ),
                 ),
               const SizedBox(height: 8),
@@ -326,7 +594,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                 Expanded(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: Image.network(images[2], fit: BoxFit.cover, width: double.infinity),
+                    child: Image.network(
+                      images[2],
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                    ),
                   ),
                 ),
             ],
@@ -357,32 +629,5 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (diff.inDays < 1) return '${diff.inHours}h';
     if (diff.inDays < 7) return '${diff.inDays}d';
     return '${parsed.month}/${parsed.day}/${parsed.year.toString().substring(2)}';
-  }
-}
-
-class _PostActionButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final int? count;
-
-  const _PostActionButton({
-    required this.icon,
-    required this.label,
-    this.count,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: TextButton.icon(
-        onPressed: () {},
-        icon: Icon(icon, size: 18, color: AppColors.textSecondary),
-        label: Text(
-          count != null ? '$label · $count' : label,
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-          overflow: TextOverflow.ellipsis,
-        ),
-      ),
-    );
   }
 }

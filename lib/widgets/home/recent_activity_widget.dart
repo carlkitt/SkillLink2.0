@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
+import '../common/ui_effects.dart';
 
 class RecentActivityWidget extends StatefulWidget {
   const RecentActivityWidget({Key? key}) : super(key: key);
@@ -26,29 +27,78 @@ class _RecentActivityWidgetState extends State<RecentActivityWidget> {
   @override
   Widget build(BuildContext context) {
     return Card(
+      color: const Color(0xFF16151F),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Recent Activity', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+              'Recent Activity',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
             const SizedBox(height: 8),
             FutureBuilder<List<Map<String, dynamic>>>(
               future: _future,
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
-                  return const SizedBox(height: 48, child: Center(child: CircularProgressIndicator()));
+                  return Column(
+                    children: List.generate(
+                      2,
+                      (i) => const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 6),
+                        child: ShimmerLine(height: 12, widthFactor: 0.8),
+                      ),
+                    ),
+                  );
                 }
                 if (snap.hasError) {
-                  return Row(children: [const Text('Failed to load'), const SizedBox(width: 8), ElevatedButton(onPressed: _retry, child: const Text('Retry'))]);
+                  return Row(
+                    children: [
+                      const Text(
+                        'Failed to load',
+                        style: TextStyle(color: Colors.white54),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(onPressed: _retry, child: const Text('Retry')),
+                    ],
+                  );
                 }
                 final items = snap.data ?? [];
-                if (items.isEmpty) return const Text('No recent activity');
+                if (items.isEmpty) {
+                  return const Text(
+                    'No recent activity',
+                    style: TextStyle(color: Colors.white54),
+                  );
+                }
                 return Column(
-                  children: items.map((it) => ListTile(title: Text(it['text'] ?? ''), dense: true)).toList(),
+                  children: List.generate(items.length, (i) {
+                    final it = items[i];
+                    return FadeSlideIn(
+                      index: i,
+                      baseDelay: const Duration(milliseconds: 50),
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        leading: const Icon(
+                          Icons.circle,
+                          size: 8,
+                          color: Color(0xFF8B5CF6),
+                        ),
+                        title: Text(
+                          it['text'] ?? '',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ),
+                    );
+                  }),
                 );
               },
-            )
+            ),
           ],
         ),
       ),

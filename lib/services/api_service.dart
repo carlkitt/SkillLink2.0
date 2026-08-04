@@ -9,6 +9,12 @@ import '../constants.dart';
 import '../providers/auth_provider.dart';
 
 class ApiService {
+  static void _setAuthProfile(Map<String, dynamic>? profile) {
+    AuthProvider.profile = profile;
+    AuthProvider.userId =
+        profile?['id']?.toString() ?? profile?['_id']?.toString();
+  }
+
   static Future<void> restoreAuthSession() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString('auth_token');
@@ -16,7 +22,15 @@ class ApiService {
       AuthProvider.clear();
       return;
     }
+
     AuthProvider.token = token;
+    try {
+      final currentUser = await fetchCurrentUser();
+      _setAuthProfile(currentUser);
+    } catch (_) {
+      AuthProvider.clear();
+      await prefs.remove('auth_token');
+    }
   }
 
   static Future<void> logout() async {
@@ -25,7 +39,10 @@ class ApiService {
     AuthProvider.clear();
   }
 
-  static Future<Map<String, dynamic>> login(String phone, String password) async {
+  static Future<Map<String, dynamic>> login(
+    String phone,
+    String password,
+  ) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/auth/login');
     final response = await http.post(
       uri,
@@ -37,7 +54,9 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(_extractErrorMessage(response.body) ?? 'Unable to sign in.');
+      throw Exception(
+        _extractErrorMessage(response.body) ?? 'Unable to sign in.',
+      );
     }
 
     final decoded = _decodeJsonMap(response.body);
@@ -50,6 +69,9 @@ class ApiService {
     AuthProvider.profile = decoded['user'] is Map
         ? Map<String, dynamic>.from(decoded['user'] as Map)
         : null;
+    AuthProvider.userId =
+        AuthProvider.profile?['id']?.toString() ??
+        AuthProvider.profile?['_id']?.toString();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
@@ -72,7 +94,9 @@ class ApiService {
     );
 
     if (response.statusCode != 201) {
-      throw Exception(_extractErrorMessage(response.body) ?? 'Unable to create account.');
+      throw Exception(
+        _extractErrorMessage(response.body) ?? 'Unable to create account.',
+      );
     }
 
     final decoded = _decodeJsonMap(response.body);
@@ -85,6 +109,9 @@ class ApiService {
     AuthProvider.profile = decoded['user'] is Map
         ? Map<String, dynamic>.from(decoded['user'] as Map)
         : null;
+    AuthProvider.userId =
+        AuthProvider.profile?['id']?.toString() ??
+        AuthProvider.profile?['_id']?.toString();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
@@ -111,10 +138,30 @@ class ApiService {
     return null;
   }
 
-  /// Fetch paginated posts. Replace with real HTTP call.
+  /// Fetch paginated posts from the backend.
   static Future<List<Map<String, dynamic>>> fetchPosts({int page = 1}) async {
-    await Future.delayed(const Duration(milliseconds: 300));
-    return <Map<String, dynamic>>[]; // TODO: wire real network call
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/posts',
+    ).replace(queryParameters: {'page': page.toString()});
+    final response = await http.get(
+      uri,
+      headers: {'Accept': 'application/json'},
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load posts (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw Exception('Unexpected posts response.');
+    }
+
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
   }
 
   /// Fetch profile metadata by user id.
@@ -407,8 +454,9 @@ class ApiService {
       queryParameters['status'] = status;
     }
 
-    final uri = Uri.parse('${AppConfig.backendBaseUrl}/requests/applications')
-        .replace(queryParameters: queryParameters);
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/requests/applications',
+    ).replace(queryParameters: queryParameters);
     final headers = <String, String>{'Accept': 'application/json'};
     final authToken = AuthProvider.token;
     if (authToken != null && authToken.isNotEmpty) {
@@ -446,8 +494,9 @@ class ApiService {
       queryParameters['status'] = status;
     }
 
-    final uri = Uri.parse('${AppConfig.backendBaseUrl}/requests/hire-requests')
-        .replace(queryParameters: queryParameters);
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/requests/hire-requests',
+    ).replace(queryParameters: queryParameters);
     final headers = <String, String>{'Accept': 'application/json'};
     final authToken = AuthProvider.token;
     if (authToken != null && authToken.isNotEmpty) {
@@ -498,7 +547,9 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to update request status (${response.statusCode}).');
+      throw Exception(
+        'Failed to update request status (${response.statusCode}).',
+      );
     }
 
     dynamic decoded;
@@ -535,7 +586,10 @@ class ApiService {
     return Map<String, dynamic>.from(decoded);
   }
 
-  static Future<Map<String, dynamic>> createComment(String postId, String text) async {
+  static Future<Map<String, dynamic>> createComment(
+    String postId,
+    String text,
+  ) async {
     if (postId.trim().isEmpty) {
       throw ArgumentError('Post id cannot be empty.');
     }
@@ -575,7 +629,10 @@ class ApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> replyComment(String commentId, String text) async {
+  static Future<Map<String, dynamic>> replyComment(
+    String commentId,
+    String text,
+  ) async {
     if (commentId.trim().isEmpty) {
       throw ArgumentError('Comment id cannot be empty.');
     }
@@ -583,7 +640,9 @@ class ApiService {
       throw ArgumentError('Comment text cannot be empty.');
     }
 
-    final uri = Uri.parse('${AppConfig.backendBaseUrl}/comments/$commentId/reply');
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/comments/$commentId/reply',
+    );
     final headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
@@ -620,7 +679,9 @@ class ApiService {
       throw ArgumentError('Comment id cannot be empty.');
     }
 
-    final uri = Uri.parse('${AppConfig.backendBaseUrl}/comments/$commentId/like');
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/comments/$commentId/like',
+    );
     final headers = <String, String>{'Accept': 'application/json'};
     final authToken = AuthProvider.token;
     if (authToken != null && authToken.isNotEmpty) {

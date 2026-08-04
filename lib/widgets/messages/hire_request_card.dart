@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../providers/conversation_provider.dart';
+import '../../services/navigation_service.dart';
 
 class HireRequestCard extends StatelessWidget {
   final RequestCardItem request;
@@ -20,12 +21,20 @@ class HireRequestCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.work_outline, color: Color(0xFF8D80FF), size: 20),
+              const Icon(
+                Icons.work_outline,
+                color: Color(0xFF8D80FF),
+                size: 20,
+              ),
               const SizedBox(width: 10),
               const Expanded(
                 child: Text(
                   'Hire Request',
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                  ),
                 ),
               ),
               Container(
@@ -33,7 +42,10 @@ class HireRequestCard extends StatelessWidget {
                   color: const Color(0xFF2C273C),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 child: Text(
                   request.status,
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -54,7 +66,10 @@ class HireRequestCard extends StatelessWidget {
                   color: const Color(0xFF27223A),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 child: Text(
                   request.skillTag,
                   style: const TextStyle(color: Colors.white70, fontSize: 12),
@@ -67,7 +82,14 @@ class HireRequestCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    if (request.postId.isNotEmpty) {
+                      PostNavigationService.openPostDetail(
+                        context,
+                        postId: request.postId,
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Color(0xFF534AB7)),
@@ -78,7 +100,14 @@ class HireRequestCard extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    if (request.postId.isNotEmpty) {
+                      PostNavigationService.openPostDetail(
+                        context,
+                        postId: request.postId,
+                      );
+                    }
+                  },
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Color(0xFF292636)),
@@ -87,7 +116,7 @@ class HireRequestCard extends StatelessWidget {
                 ),
               ),
             ],
-          )
+          ),
         ],
       ),
     );

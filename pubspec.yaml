@@ -45,6 +45,7 @@ dependencies:
   image_picker: ^0.8.9
   flutter_image_compress: ^2.5.1
   flutter_webrtc: ^1.6.0
+  flutter_svg: 2.0.9
 
 dev_dependencies:
   flutter_test:
@@ -67,7 +68,22 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/images/skilllink_logo.svg
 
+  fonts:
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DM Sans/DMSans[opsz,wght].ttf
+          weight: 300
+        - asset: assets/fonts/DM Sans/DMSans[opsz,wght].ttf
+          weight: 400
+        - asset: assets/fonts/DM Sans/DMSans[opsz,wght].ttf
+          weight: 500
+    - family: Syne
+      fonts:
+        - asset: assets/fonts/Syne/Syne[wght].ttf
+          weight: 800
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

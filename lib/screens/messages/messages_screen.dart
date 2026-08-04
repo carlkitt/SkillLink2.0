@@ -4,13 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
 import '../../providers/conversation_provider.dart';
+import '../../screens/call/call_screen.dart';
+import '../../screens/home/home_screen.dart';
+import '../../screens/nearby/nearby_screen.dart';
+import '../../screens/post/create_post_screen.dart';
+import '../../screens/profile/profile_screen.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/call_service.dart';
 import '../../services/websocket_service.dart';
 import '../../widgets/messages/application_sent_card.dart';
 import '../../widgets/messages/chat_bubble.dart';
 import '../../widgets/messages/conversation_list.dart';
 import '../../widgets/messages/hire_request_card.dart';
-import '../call/call_screen.dart';
+import '../../widgets/navigation/app_nav_rail.dart';
 
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({super.key});
@@ -99,6 +105,45 @@ class _MessagesScreenState extends State<MessagesScreen> {
     _composerController.clear();
   }
 
+  void _handleNavSelection(AppNavItem item) {
+    switch (item) {
+      case AppNavItem.home:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+        break;
+      case AppNavItem.nearby:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const NearbyScreen()),
+        );
+        break;
+      case AppNavItem.post:
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
+        );
+        break;
+      case AppNavItem.messages:
+        break;
+      case AppNavItem.profile:
+        final userId = AuthProvider.userId ?? '';
+        if (userId.isNotEmpty) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
+          );
+        }
+        break;
+    }
+  }
+
+  void _openProfile() {
+    final userId = AuthProvider.userId ?? '';
+    if (userId.isNotEmpty) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -110,6 +155,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
             final selectedConversation = _provider.selectedConversation;
             return LayoutBuilder(
               builder: (context, constraints) {
+                final compact = constraints.maxWidth < 1000;
                 final isWide = constraints.maxWidth >= 1100;
                 if (!isWide) {
                   return selectedConversation == null
@@ -134,105 +180,124 @@ class _MessagesScreenState extends State<MessagesScreen> {
 
                 return Row(
                   children: [
-                    SizedBox(
-                      width: 380,
-                      child: Container(
-                        color: const Color(0xFF16151F),
-                        child: ConversationList(
-                          conversations: _provider.filteredConversations,
-                          selectedConversationId:
-                              _provider.selectedConversationId,
-                          searchQuery: _provider.searchQuery,
-                          activeFilter: _provider.activeFilter,
-                          isLoading: _provider.isLoadingConversations,
-                          onSearchChanged: _provider.updateSearchQuery,
-                          onFilterChanged: _provider.updateFilter,
-                          onConversationSelected: _provider.selectConversation,
-                        ),
-                      ),
+                    AppNavRail(
+                      activeItem: AppNavItem.messages,
+                      compact: compact,
+                      onItemSelected: _handleNavSelection,
+                      onViewProfile: _openProfile,
                     ),
-                    const VerticalDivider(width: 1, color: Color(0xFF292636)),
                     Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 16,
-                        ),
-                        color: const Color(0xFF0D0C14),
-                        child: selectedConversation == null
-                            ? const Center(
-                                child: Text(
-                                  'Select a conversation to begin',
-                                  style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _buildHeader(selectedConversation),
-                                  const SizedBox(height: 14),
-                                  if (selectedConversation
-                                      .hireRequests
-                                      .isNotEmpty)
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: SizedBox(
-                                        width: 320,
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: selectedConversation
-                                              .hireRequests
-                                              .map(
-                                                (request) => Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                        bottom: 12.0,
-                                                      ),
-                                                  child: HireRequestCard(
-                                                    request: request,
-                                                  ),
-                                                ),
-                                              )
-                                              .toList(),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 380,
+                            child: Container(
+                              color: const Color(0xFF16151F),
+                              child: ConversationList(
+                                conversations: _provider.filteredConversations,
+                                selectedConversationId:
+                                    _provider.selectedConversationId,
+                                searchQuery: _provider.searchQuery,
+                                activeFilter: _provider.activeFilter,
+                                isLoading: _provider.isLoadingConversations,
+                                onSearchChanged: _provider.updateSearchQuery,
+                                onFilterChanged: _provider.updateFilter,
+                                onConversationSelected:
+                                    _provider.selectConversation,
+                              ),
+                            ),
+                          ),
+                          const VerticalDivider(
+                            width: 1,
+                            color: Color(0xFF292636),
+                          ),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 16,
+                              ),
+                              color: const Color(0xFF0D0C14),
+                              child: selectedConversation == null
+                                  ? const Center(
+                                      child: Text(
+                                        'Select a conversation to begin',
+                                        style: TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 16,
                                         ),
                                       ),
-                                    ),
-                                  if (selectedConversation.applicationRequest !=
-                                      null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: 16,
-                                      ),
-                                      child: ApplicationSentCard(
-                                        request: selectedConversation
-                                            .applicationRequest!,
-                                      ),
-                                    ),
-                                  Expanded(
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF16151F),
-                                        borderRadius: BorderRadius.circular(18),
-                                      ),
-                                      padding: const EdgeInsets.all(16),
-                                      child: _provider.isLoadingMessages
-                                          ? const Center(
-                                              child:
-                                                  CircularProgressIndicator(),
-                                            )
-                                          : _buildMessageThread(
-                                              selectedConversation,
+                                    )
+                                  : Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        _buildHeader(selectedConversation),
+                                        const SizedBox(height: 14),
+                                        if (selectedConversation
+                                            .hireRequests
+                                            .isNotEmpty)
+                                          Align(
+                                            alignment: Alignment.centerRight,
+                                            child: SizedBox(
+                                              width: 320,
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: selectedConversation
+                                                    .hireRequests
+                                                    .map(
+                                                      (request) => Padding(
+                                                        padding:
+                                                            const EdgeInsets.only(
+                                                              bottom: 12.0,
+                                                            ),
+                                                        child: HireRequestCard(
+                                                          request: request,
+                                                        ),
+                                                      ),
+                                                    )
+                                                    .toList(),
+                                              ),
                                             ),
+                                          ),
+                                        if (selectedConversation
+                                                .applicationRequest !=
+                                            null)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 16,
+                                            ),
+                                            child: ApplicationSentCard(
+                                              request: selectedConversation
+                                                  .applicationRequest!,
+                                            ),
+                                          ),
+                                        Expanded(
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF16151F),
+                                              borderRadius:
+                                                  BorderRadius.circular(18),
+                                            ),
+                                            padding: const EdgeInsets.all(16),
+                                            child: _provider.isLoadingMessages
+                                                ? const Center(
+                                                    child:
+                                                        CircularProgressIndicator(),
+                                                  )
+                                                : _buildMessageThread(
+                                                    selectedConversation,
+                                                  ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                        _buildComposer(),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  _buildComposer(),
-                                ],
-                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

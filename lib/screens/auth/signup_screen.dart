@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
 import '../../constants.dart';
+import '../../screens/splash/splash_screen.dart';
 import '../../services/api_service.dart';
 import '../../utils/ph_phone_validator.dart';
 
@@ -53,7 +54,11 @@ class _SignupScreenState extends State<SignupScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed('/home');
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => const SplashScreen(nextRoute: '/home'),
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -172,7 +177,8 @@ class _SignupScreenState extends State<SignupScreen> {
                           suffixIcon: IconButton(
                             onPressed: () {
                               setState(() {
-                                _obscureConfirmPassword = !_obscureConfirmPassword;
+                                _obscureConfirmPassword =
+                                    !_obscureConfirmPassword;
                               });
                             },
                             icon: Icon(
@@ -197,7 +203,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE34F4F).withValues(alpha: 0.15),
+                              color: const Color(
+                                0xFFE34F4F,
+                              ).withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: const Color(0xFFE34F4F),
@@ -241,7 +249,9 @@ class _SignupScreenState extends State<SignupScreen> {
                             ),
                             TextButton(
                               onPressed: () {
-                                Navigator.of(context).pushReplacementNamed('/login');
+                                Navigator.of(
+                                  context,
+                                ).pushReplacementNamed('/login');
                               },
                               child: const Text('Sign in'),
                             ),

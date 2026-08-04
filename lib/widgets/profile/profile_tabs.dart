@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../models/post.dart';
 import '../feed/post_card.dart';
 
 class ProfileTabs extends StatefulWidget {
@@ -21,7 +22,10 @@ class _ProfileTabsState extends State<ProfileTabs> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ToggleButtons(
-          isSelected: List.generate(tabLabels.length, (index) => index == _selectedIndex),
+          isSelected: List.generate(
+            tabLabels.length,
+            (index) => index == _selectedIndex,
+          ),
           onPressed: (index) => setState(() => _selectedIndex = index),
           borderRadius: BorderRadius.circular(12),
           selectedColor: Colors.white,
@@ -31,7 +35,16 @@ class _ProfileTabsState extends State<ProfileTabs> {
           children: tabLabels.map((label) => Text(label)).toList(),
         ),
         const SizedBox(height: 16),
-        if (_selectedIndex == 0) _buildAllTab(context) else if (_selectedIndex == 1) _buildAboutTab(context) else if (_selectedIndex == 2) _buildPostsTab(context) else if (_selectedIndex == 3) _buildPhotosTab(context) else _buildSkillsTab(context),
+        if (_selectedIndex == 0)
+          _buildAllTab(context)
+        else if (_selectedIndex == 1)
+          _buildAboutTab(context)
+        else if (_selectedIndex == 2)
+          _buildPostsTab(context)
+        else if (_selectedIndex == 3)
+          _buildPhotosTab(context)
+        else
+          _buildSkillsTab(context),
       ],
     );
   }
@@ -54,8 +67,10 @@ class _ProfileTabsState extends State<ProfileTabs> {
   Widget _buildAboutTab(BuildContext context) {
     final bio = widget.user['bio'] as String? ?? 'No bio available.';
     final location = widget.user['location'] as String? ?? 'Not specified';
-    final education = widget.user['education'] as String? ?? 'No education information';
-    final skills = (widget.user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
+    final education =
+        widget.user['education'] as String? ?? 'No education information';
+    final skills =
+        (widget.user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +82,10 @@ class _ProfileTabsState extends State<ProfileTabs> {
         const SizedBox(height: 10),
         _InfoRow(label: 'Education', value: education),
         const SizedBox(height: 10),
-        _InfoRow(label: 'Skills', value: skills.isNotEmpty ? skills.join(', ') : 'No skills listed'),
+        _InfoRow(
+          label: 'Skills',
+          value: skills.isNotEmpty ? skills.join(', ') : 'No skills listed',
+        ),
       ],
     );
   }
@@ -75,27 +93,39 @@ class _ProfileTabsState extends State<ProfileTabs> {
   Widget _buildPostsTab(BuildContext context) {
     final posts = widget.posts;
     if (posts.isEmpty) {
-      return const Center(child: Text('No posts yet', style: TextStyle(color: Colors.white70)));
+      return const Center(
+        child: Text('No posts yet', style: TextStyle(color: Colors.white70)),
+      );
     }
 
     return Column(
       children: posts.map((post) {
-        final isPinned = post['pinned'] == true;
+        final parsedPost = Post.fromJson(post);
+        final isPinned = parsedPost.isPinned;
         return Column(
           children: [
             if (isPinned)
               Container(
                 width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF2A2838),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: Colors.purple),
                 ),
-                child: const Text('Pinned post', style: TextStyle(color: Colors.purple, fontWeight: FontWeight.bold)),
+                child: const Text(
+                  'Pinned post',
+                  style: TextStyle(
+                    color: Colors.purple,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-            PostCard(post: post),
+            PostCard(post: parsedPost),
             const SizedBox(height: 12),
           ],
         );
@@ -105,11 +135,13 @@ class _ProfileTabsState extends State<ProfileTabs> {
 
   Widget _buildPhotosTab(BuildContext context) {
     final photos = widget.posts
-        .expand((post) => (post['images'] as List<dynamic>?)?.cast<String>() ?? <String>[]) 
+        .expand((post) => Post.fromJson(post).images)
         .toList();
 
     if (photos.isEmpty) {
-      return const Center(child: Text('No photos added', style: TextStyle(color: Colors.white70)));
+      return const Center(
+        child: Text('No photos added', style: TextStyle(color: Colors.white70)),
+      );
     }
 
     return Wrap(
@@ -125,10 +157,13 @@ class _ProfileTabsState extends State<ProfileTabs> {
             child: Image.network(
               photo,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => const Center(child: Icon(Icons.photo, color: Colors.white24)),
+              errorBuilder: (context, error, stackTrace) =>
+                  const Center(child: Icon(Icons.photo, color: Colors.white24)),
               loadingBuilder: (context, child, loadingProgress) {
                 if (loadingProgress == null) return child;
-                return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+                return const Center(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                );
               },
             ),
           ),
@@ -138,17 +173,24 @@ class _ProfileTabsState extends State<ProfileTabs> {
   }
 
   Widget _buildSkillsTab(BuildContext context) {
-    final skills = (widget.user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
+    final skills =
+        (widget.user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
     if (skills.isEmpty) {
-      return const Center(child: Text('No skills added', style: TextStyle(color: Colors.white70)));
+      return const Center(
+        child: Text('No skills added', style: TextStyle(color: Colors.white70)),
+      );
     }
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: skills.map((skill) => Chip(
-        label: Text(skill, style: const TextStyle(color: Colors.white)),
-        backgroundColor: const Color(0xFF2A2838),
-      )).toList(),
+      children: skills
+          .map(
+            (skill) => Chip(
+              label: Text(skill, style: const TextStyle(color: Colors.white)),
+              backgroundColor: const Color(0xFF2A2838),
+            ),
+          )
+          .toList(),
     );
   }
 }
@@ -160,7 +202,14 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold));
+    return Text(
+      title,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+      ),
+    );
   }
 }
 
@@ -175,8 +224,18 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Text('$label:', style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.bold))),
-        Expanded(child: Text(value, style: const TextStyle(color: Colors.white70))),
+        Expanded(
+          child: Text(
+            '$label:',
+            style: const TextStyle(
+              color: Colors.white54,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(value, style: const TextStyle(color: Colors.white70)),
+        ),
       ],
     );
   }

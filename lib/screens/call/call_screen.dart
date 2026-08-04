@@ -6,6 +6,7 @@ import 'package:tabler_icons/tabler_icons.dart';
 import '../../constants.dart';
 import '../../providers/conversation_provider.dart';
 import '../../services/call_service.dart';
+import '../../services/auth_guard.dart';
 
 class CallScreen extends StatefulWidget {
   final ConversationSummary conversation;
@@ -32,6 +33,7 @@ class _CallScreenState extends State<CallScreen> {
   @override
   void initState() {
     super.initState();
+    if (!requireAuth(context)) return;
     _callService = widget.callService;
     _statusText = 'Connecting...';
     _bindCallbacks();
