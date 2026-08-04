@@ -18,8 +18,11 @@ class AppColors {
 }
 
 class AppConfig {
-  static const String backendBaseUrl = 'https://example.com/api';
-  static const String signalingBaseUrl = 'https://example.com';
+  static const String backendBaseUrl = String.fromEnvironment(
+    'BACKEND_URL',
+    defaultValue: 'http://localhost:4000',
+  );
+  static const String signalingBaseUrl = 'http://localhost:4001';
   static const String cloudinaryUploadUrl =
       'https://api.cloudinary.com/v1_1/<your-cloud-name>/image/upload';
   static const String cloudinaryUploadPreset = '<your-unsigned-upload-preset>';
