@@ -117,6 +117,17 @@ cd backend
 npm install
 # configure env vars: Mongo connection string, Cloudinary credentials, auth secrets
 ```
+
+#### Seeding sample data
+
+For local development, run:
+
+```bash
+npm run seed
+```
+
+This populates sample users, posts, comments, requests, conversations, and messages into the local development database.
+
 Deploy the Express/Mongoose API to Render. Deploy the Socket.io signaling
 server separately to Koyeb — keep it isolated from the main API process.
 

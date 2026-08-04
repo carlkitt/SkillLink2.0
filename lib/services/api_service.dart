@@ -1,14 +1,116 @@
-/// Minimal ApiService with stubbed methods used by the UI.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants.dart';
 import '../providers/auth_provider.dart';
 
 class ApiService {
+  static Future<void> restoreAuthSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+    if (token == null || token.isEmpty) {
+      AuthProvider.clear();
+      return;
+    }
+    AuthProvider.token = token;
+  }
+
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    AuthProvider.clear();
+  }
+
+  static Future<Map<String, dynamic>> login(String phone, String password) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/auth/login');
+    final response = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({'phone': phone, 'password': password}),
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractErrorMessage(response.body) ?? 'Unable to sign in.');
+    }
+
+    final decoded = _decodeJsonMap(response.body);
+    final token = decoded['token']?.toString();
+    if (token == null || token.isEmpty) {
+      throw Exception('No auth token received.');
+    }
+
+    AuthProvider.token = token;
+    AuthProvider.profile = decoded['user'] is Map
+        ? Map<String, dynamic>.from(decoded['user'] as Map)
+        : null;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', token);
+    return decoded;
+  }
+
+  static Future<Map<String, dynamic>> signup({
+    required String name,
+    required String phone,
+    required String password,
+  }) async {
+    final uri = Uri.parse('${AppConfig.backendBaseUrl}/auth/signup');
+    final response = await http.post(
+      uri,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: jsonEncode({'name': name, 'phone': phone, 'password': password}),
+    );
+
+    if (response.statusCode != 201) {
+      throw Exception(_extractErrorMessage(response.body) ?? 'Unable to create account.');
+    }
+
+    final decoded = _decodeJsonMap(response.body);
+    final token = decoded['token']?.toString();
+    if (token == null || token.isEmpty) {
+      throw Exception('No auth token received.');
+    }
+
+    AuthProvider.token = token;
+    AuthProvider.profile = decoded['user'] is Map
+        ? Map<String, dynamic>.from(decoded['user'] as Map)
+        : null;
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('auth_token', token);
+    return decoded;
+  }
+
+  static Map<String, dynamic> _decodeJsonMap(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Unexpected auth response.');
+    }
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  static String? _extractErrorMessage(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['message'] is String) {
+        return decoded['message'] as String;
+      }
+    } catch (_) {
+      // Ignore parse failures and fall back to a generic error.
+    }
+    return null;
+  }
+
   /// Fetch paginated posts. Replace with real HTTP call.
   static Future<List<Map<String, dynamic>>> fetchPosts({int page = 1}) async {
     await Future.delayed(const Duration(milliseconds: 300));
