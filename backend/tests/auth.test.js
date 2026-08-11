@@ -40,6 +40,15 @@ function createMockUserModel() {
             return false;
           });
         }
+
+        if (query.email) {
+          return entry.email === query.email;
+        }
+
+        if (query.phone) {
+          return entry.phone === query.phone;
+        }
+
         return false;
       });
       return candidate || null;

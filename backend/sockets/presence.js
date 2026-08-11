@@ -38,11 +38,19 @@ function registerPresenceHandlers(socket, io) {
     userId: socket.user.sub,
     online: true
   });
+  io.emit('userOnline', {
+    userId: socket.user.sub,
+    online: true
+  });
 
   socket.on('disconnect', () => {
     const wentOffline = removeUserSocket(socket.user.sub, socket.id);
     if (wentOffline) {
       io.emit('presence:update', {
+        userId: socket.user.sub,
+        online: false
+      });
+      io.emit('userOffline', {
         userId: socket.user.sub,
         online: false
       });

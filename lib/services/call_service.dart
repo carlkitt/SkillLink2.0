@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import '../constants.dart';
 import 'websocket_service.dart';
 
 enum CallType { voice, video }
@@ -38,7 +40,15 @@ class CallService {
   CallService({required this.signalingService});
 
   Future<void> init() async {
-    signalingService.connect('');
+    try {
+      await signalingService.connect(
+        AppConfig.signalingBaseUrl,
+        forCall: true,
+      );
+    } catch (e, st) {
+      debugPrint('CallService: signaling connect failed: $e');
+      return;
+    }
     _signalingSubscription = signalingService.callEvents.listen(
       _handleSignalingMessage,
     );
@@ -242,6 +252,8 @@ class CallService {
   Future<void> dispose() async {
     await _signalingSubscription?.cancel();
     await _cleanup();
-    signalingService.dispose();
+    // Only disconnect the call socket; do not dispose the shared
+    // WebSocketService instance which would close global controllers.
+    signalingService.disconnect(forCall: true);
   }
 }

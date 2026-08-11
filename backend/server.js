@@ -14,11 +14,16 @@ const allowedSocketOrigins = (process.env.SOCKET_ORIGINS || 'http://localhost:30
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+const isLocalDevOrigin = (origin) => {
+  if (!origin) return false;
+  return /^(https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?)$/.test(origin);
+};
+
 const io = new Server(server, {
   path: '/socket.io',
   cors: {
     origin(origin, callback) {
-      if (!origin || allowedSocketOrigins.includes(origin)) {
+      if (!origin || allowedSocketOrigins.includes(origin) || isLocalDevOrigin(origin)) {
         return callback(null, true);
       }
       return callback(new Error(`Origin ${origin} not allowed`));

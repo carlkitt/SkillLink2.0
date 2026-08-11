@@ -1,16 +1,19 @@
 const MessageModel = require('../models/message');
 const ConversationModel = require('../models/conversation');
 
-function buildMessagePayload(message) {
+function buildMessagePayload(message, tempId = null) {
   return {
     id: String(message._id),
     conversation: String(message.conversation),
     sender: message.sender,
     text: message.text,
+    imageUrl: message.imageUrl || '',
     attachments: message.attachments || [],
     status: message.status,
+    isRead: message.isRead,
     createdAt: message.createdAt,
-    updatedAt: message.updatedAt
+    updatedAt: message.updatedAt,
+    tempId: tempId || null,
   };
 }
 
@@ -25,13 +28,19 @@ async function handleSendMessage(socket, io, payload, deps = {}) {
     !conversation ||
     !(conversation.participants || []).some((participant) => String(participant) === String(senderId))
   ) {
-    return socket.emit('message:error', { message: 'Invalid conversation.' });
+    throw new Error('Invalid conversation.');
   }
+
+  const recipient = (conversation.participants || []).find(
+    (participant) => String(participant) !== String(senderId),
+  );
 
   const message = await Message.create({
     conversation: conversationId,
     sender: senderId,
+    recipient,
     text: payload.text || '',
+    imageUrl: payload.imageUrl || '',
     attachments: payload.attachments || [],
     status: 'sent'
   });
@@ -46,16 +55,21 @@ async function handleSendMessage(socket, io, payload, deps = {}) {
     .lean()
     .exec();
 
-  const response = buildMessagePayload(enriched);
+  const response = buildMessagePayload(enriched, payload.tempId);
   io.to(`conversation:${conversationId}`).emit('message:sent', response);
+  io.to(`conversation:${conversationId}`).emit('receiveMessage', response);
 
-  const recipients = conversation.participants.filter((id) => String(id) !== String(senderId));
+  const recipients = (conversation.participants || []).filter(
+    (id) => String(id) !== String(senderId),
+  );
   recipients.forEach((userId) => {
     const roomKey = `user:${userId}`;
-    if (io.sockets.adapter.rooms.has(roomKey)) {
-      io.to(roomKey).emit('message:delivered', response);
-    }
+    const deliveredPayload = response;
+    io.to(roomKey).emit('message:delivered', deliveredPayload);
+    io.to(roomKey).emit('messageDelivered', deliveredPayload);
   });
+
+  return response;
 }
 
 async function handleMessageRead(socket, io, payload, deps = {}) {
@@ -68,7 +82,7 @@ async function handleMessageRead(socket, io, payload, deps = {}) {
     !conversation ||
     !(conversation.participants || []).some((participant) => String(participant) === String(socket.user.sub))
   ) {
-    return socket.emit('message:error', { message: 'Invalid conversation.' });
+    throw new Error('Invalid conversation.');
   }
 
   const updated = await Message.updateMany(
@@ -90,10 +104,14 @@ async function handleMessageRead(socket, io, payload, deps = {}) {
     }).exec();
   }
 
-  io.to(`conversation:${conversationId}`).emit('message:read', {
+  const payloadOut = {
     conversation: conversationId,
-    count: updated.modifiedCount
-  });
+    count: updated.modifiedCount,
+  };
+
+  io.to(`conversation:${conversationId}`).emit('message:read', payloadOut);
+  io.to(`conversation:${conversationId}`).emit('messageRead', payloadOut);
+  return payloadOut;
 }
 
 function registerMessageEvents(socket, io) {
@@ -123,22 +141,58 @@ function registerMessageEvents(socket, io) {
     }
   });
 
-  socket.on('message:send', async (payload) => {
+  const handleSend = async (payload, callback) => {
     try {
-      await handleSendMessage(socket, io, payload);
+      const response = await handleSendMessage(socket, io, payload);
+      if (typeof callback === 'function') {
+        callback({ status: 'ok', message: 'Message sent.', tempId: payload.tempId, id: response.id });
+      }
     } catch (error) {
       console.error(error);
+      if (typeof callback === 'function') {
+        callback({ status: 'error', message: error.message || 'Unable to send message.' });
+      }
       socket.emit('message:error', { message: 'Unable to send message.' });
     }
-  });
+  };
 
-  socket.on('message:read', async (payload) => {
+  socket.on('message:send', handleSend);
+  socket.on('sendMessage', handleSend);
+
+  const handleRead = async (payload, callback) => {
     try {
-      await handleMessageRead(socket, io, payload);
+      const response = await handleMessageRead(socket, io, payload);
+      if (typeof callback === 'function') {
+        callback({ status: 'ok', message: 'Messages marked read.', count: response.count });
+      }
     } catch (error) {
       console.error(error);
+      if (typeof callback === 'function') {
+        callback({ status: 'error', message: error.message || 'Unable to update read status.' });
+      }
       socket.emit('message:error', { message: 'Unable to update read status.' });
     }
+  };
+
+  socket.on('message:read', handleRead);
+  socket.on('readMessage', handleRead);
+
+  socket.on('typing', (payload) => {
+    const conversationId = payload?.conversation;
+    if (!conversationId) return;
+    socket.to(`conversation:${conversationId}`).emit('typing', {
+      conversation: conversationId,
+      userId: socket.user.sub,
+    });
+  });
+
+  socket.on('stopTyping', (payload) => {
+    const conversationId = payload?.conversation;
+    if (!conversationId) return;
+    socket.to(`conversation:${conversationId}`).emit('stopTyping', {
+      conversation: conversationId,
+      userId: socket.user.sub,
+    });
   });
 }
 

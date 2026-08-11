@@ -87,19 +87,66 @@ async function getPost(req, res, deps = {}) {
 async function createPost(req, res, deps = {}) {
   try {
     const PostModel = deps.Post || require('../models/post');
-    const payload = {
-      author: req.user?.sub,
-      body: req.body.body,
-      title: req.body.title,
-      type: req.body.type,
-      category: req.body.category,
-      skills: req.body.skills,
-      images: req.body.images || [],
-      location: req.body.location
+    // Validate required fields and coerce friendly `type` values to schema enums.
+    const body = req.body?.body || req.body?.message;
+    if (!body || String(body).trim() === '') {
+      return res.status(400).json({ message: 'Post `body` is required.' });
+    }
+
+    const rawType = req.body?.type || '';
+    // map human-friendly values to internal enum values
+    const typeMap = {
+      'skill showcase': 'skill_showcase',
+      'skill_showcase': 'skill_showcase',
+      'wanted post': 'wanted_post',
+      'wanted_post': 'wanted_post',
+      'announcement': 'announcement',
+      'availability': 'availability',
+      'shop': 'shop'
     };
 
-    const post = await PostModel.create(payload);
-    return res.status(201).json(post);
+    const normalized = String(rawType || '').toLowerCase().trim();
+    const type = typeMap[normalized] || 'announcement';
+
+    const rawLocation = req.body.location;
+    let normalizedLocation = rawLocation;
+    if (rawLocation && typeof rawLocation === 'object') {
+      const hasLat = rawLocation.lat !== undefined && rawLocation.lng !== undefined;
+      const hasCoordinates = Array.isArray(rawLocation.coordinates) && rawLocation.coordinates.length >= 2;
+      if (hasLat) {
+        normalizedLocation = {
+          type: 'Point',
+          coordinates: [rawLocation.lng, rawLocation.lat]
+        };
+      } else if (hasCoordinates && !rawLocation.type) {
+        normalizedLocation = {
+          type: 'Point',
+          coordinates: rawLocation.coordinates
+        };
+      }
+    }
+
+    const payload = {
+      author: req.user?.sub,
+      body: body,
+      title: req.body.title,
+      type: type,
+      category: req.body.category,
+      skills: req.body.skills || req.body.tags,
+      images: req.body.images || [],
+      location: normalizedLocation
+    };
+
+    try {
+      const post = await PostModel.create(payload);
+      return res.status(201).json(post);
+    } catch (createErr) {
+      // If Mongoose validation failed, return 400 with details to the client.
+      if (createErr?.name === 'ValidationError') {
+        return res.status(400).json({ message: 'Validation failed', errors: createErr.errors });
+      }
+      throw createErr;
+    }
   } catch (error) {
     console.error(error);
     return res.status(500).json({ message: 'An unexpected server error occurred.' });
@@ -156,16 +203,22 @@ async function createComment(req, res, deps = {}) {
 async function replyComment(req, res, deps = {}) {
   try {
     const CommentModel = deps.Comment || require('../models/comment');
-    const postId = req.body.post;
+    const commentId = req.params.id;
+    const parentComment = await CommentModel.findById(commentId).lean().exec();
 
+    if (!parentComment) {
+      return res.status(404).json({ message: 'Parent comment not found.' });
+    }
+
+    const postId = req.body.post || parentComment.post;
     if (!postId) {
-      return res.status(400).json({ message: 'post is required in the request body.' });
+      return res.status(400).json({ message: 'post is required in the request body or via parent comment.' });
     }
 
     const reply = await CommentModel.create({
       author: req.user?.sub,
       post: postId,
-      parentComment: req.params.id,
+      parentComment: commentId,
       text: req.body.text
     });
 

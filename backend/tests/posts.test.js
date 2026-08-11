@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {
   listPosts,
   getPost,
+  createPost,
   sharePost,
   nearbyPosts,
   replyComment
@@ -146,18 +147,55 @@ test('sharePost uses the same nested populate pattern for the parent post', asyn
   assert.ok(populateCalls.some((options) => options.path === 'parentPost' && options.populate && options.populate.path === 'author'));
 });
 
-test('replyComment requires a post id in the request body', async () => {
+test('replyComment requires a post id in the request body when parent comment has no post', async () => {
   const res = createResponse();
   const Comment = {
     create() {
       throw new Error('should not create');
+    },
+    findById() {
+      return {
+        data: { _id: 'comment-1', post: null },
+        lean() {
+          return this;
+        },
+        exec() {
+          return Promise.resolve(this.data);
+        }
+      };
     }
   };
 
   await replyComment({ params: { id: 'comment-1' }, body: { text: 'hello' }, user: { sub: 'user-1' } }, res, { Comment });
 
   assert.equal(res.statusCode, 400);
-  assert.equal(res.body.message, 'post is required in the request body.');
+  assert.equal(res.body.message, 'post is required in the request body or via parent comment.');
+});
+
+test('replyComment uses parent comment post when body post is absent', async () => {
+  const res = createResponse();
+  const Comment = {
+    findById() {
+      return {
+        data: { _id: 'comment-1', post: 'post-1' },
+        lean() {
+          return this;
+        },
+        exec() {
+          return Promise.resolve(this.data);
+        }
+      };
+    },
+    create(payload) {
+      return Promise.resolve(payload);
+    }
+  };
+
+  await replyComment({ params: { id: 'comment-1' }, body: { text: 'hello' }, user: { sub: 'user-1' } }, res, { Comment });
+
+  assert.equal(res.statusCode, 201);
+  assert.equal(res.body.post, 'post-1');
+  assert.equal(res.body.parentComment, 'comment-1');
 });
 
 test('nearbyPosts applies radius and skill filters', async () => {
@@ -175,4 +213,30 @@ test('nearbyPosts applies radius and skill filters', async () => {
   assert.equal(filters.length, 1);
   assert.deepEqual(filters[0].category, 'plumbing');
   assert.ok(filters[0].location);
+});
+
+test('createPost maps frontend message and tags fields to the backend post payload', async () => {
+  const res = createResponse();
+  let createdPayload;
+  const Post = {
+    create(payload) {
+      createdPayload = payload;
+      return Promise.resolve({ _id: 'post-1', ...payload });
+    }
+  };
+
+  await createPost(
+    {
+      body: { message: 'Hello from the app', tags: ['flutter', 'dart'], type: 'Announcement', location: { lat: 14.5, lng: 121.0 } },
+      user: { sub: 'user-1' }
+    },
+    res,
+    { Post }
+  );
+
+  assert.equal(res.statusCode, 201);
+  assert.equal(createdPayload.body, 'Hello from the app');
+  assert.deepEqual(createdPayload.skills, ['flutter', 'dart']);
+  assert.equal(createdPayload.location.type, 'Point');
+  assert.deepEqual(createdPayload.location.coordinates, [121.0, 14.5]);
 });
