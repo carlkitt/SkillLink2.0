@@ -6,7 +6,8 @@ const conversationSchema = new mongoose.Schema(
     title: { type: String, default: '' },
     lastMessage: { type: mongoose.Schema.Types.ObjectId, ref: 'Message' },
     isGroup: { type: Boolean, default: false },
-    unreadCount: { type: Number, default: 0 }
+    unreadCount: { type: Number, default: 0 },
+    isArchived: { type: Boolean, default: false }
   },
   { timestamps: true }
 );

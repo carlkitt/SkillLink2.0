@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 /// A lightweight shimmer/skeleton block used for loading states.
@@ -113,6 +116,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
   late final AnimationController _controller;
   late final Animation<double> _fade;
   late final Animation<Offset> _slide;
+  Timer? _entryTimer;
 
   @override
   void initState() {
@@ -128,13 +132,14 @@ class _FadeSlideInState extends State<FadeSlideIn>
       0,
       600,
     );
-    Future.delayed(Duration(milliseconds: delayMs), () {
+    _entryTimer = Timer(Duration(milliseconds: delayMs), () {
       if (mounted) _controller.forward();
     });
   }
 
   @override
   void dispose() {
+    _entryTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -144,6 +149,53 @@ class _FadeSlideInState extends State<FadeSlideIn>
     return FadeTransition(
       opacity: _fade,
       child: SlideTransition(position: _slide, child: widget.child),
+    );
+  }
+}
+
+/// A frosted-glass styled container: blurred backdrop, a faint tinted
+/// gradient fill, and a hairline border. Drop-in replacement for a plain
+/// `Card` wherever a lighter, layered look is wanted.
+class GlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final BorderRadius borderRadius;
+  final Color tint;
+  final double blur;
+
+  const GlassCard({
+    Key? key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.borderRadius = const BorderRadius.all(Radius.circular(16)),
+    this.tint = Colors.white,
+    this.blur = 18,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            color: const Color(0xFF16151F).withValues(alpha: 0.55),
+            gradient: LinearGradient(
+              colors: [
+                tint.withValues(alpha: 0.07),
+                tint.withValues(alpha: 0.02),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: tint.withValues(alpha: 0.12)),
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }

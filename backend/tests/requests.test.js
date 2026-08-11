@@ -164,11 +164,12 @@ test('hireRequest rejects duplicate hire requests', async () => {
   assert.equal(res.body.message, 'A request for this post already exists.');
 });
 
-test('listApplications filters by status and user', async () => {
+test('listApplications filters by status and requester (sent applications)', async () => {
   const req = { user: { sub: 'user-1' }, query: { status: 'pending' } };
   const res = createResponse();
   const Request = createRequestModel();
 
+  // user-1 sent one application, received one application from user-3
   await Request.create({ type: 'application', requester: 'user-1', recipient: 'user-2', post: 'post-1', status: 'pending' });
   await Request.create({ type: 'application', requester: 'user-3', recipient: 'user-1', post: 'post-1', status: 'pending' });
   await Request.create({ type: 'application', requester: 'user-4', recipient: 'user-5', post: 'post-1', status: 'pending' });
@@ -176,7 +177,8 @@ test('listApplications filters by status and user', async () => {
   await requestController.listApplications(req, res, { Request });
 
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.length, 2);
+  // Now only requests where user-1 is the requester are returned
+  assert.equal(res.body.length, 1);
 });
 
 test('updateRequestStatus allows recipient to move pending to viewed', async () => {
@@ -200,15 +202,15 @@ test('updateRequestStatus returns 400 for malformed id', async () => {
   assert.equal(res.body.message, 'Invalid request id.');
 });
 
-test('updateRequestStatus rejects invalid transition from pending to declined', async () => {
+test('updateRequestStatus allows recipient to decline directly from pending', async () => {
   const req = { user: { sub: 'user-2' }, params: { id: '507f1f77bcf86cd799439011' }, body: { status: 'declined' } };
   const res = createResponse();
   const Request = { findById(id) { return { exec() { return Promise.resolve(createRequestRecord()); } }; } };
 
   await requestController.updateRequestStatus(req, res, { Request });
 
-  assert.equal(res.statusCode, 400);
-  assert.equal(res.body.message, 'Invalid status transition.');
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.status, 'declined');
 });
 
 test('updateRequestStatus rejects non-recipient user', async () => {

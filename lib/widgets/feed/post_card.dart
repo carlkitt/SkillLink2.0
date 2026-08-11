@@ -145,6 +145,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
     final shares = post?.shares ?? 0;
     final imageList = post?.images ?? <String>[];
     final displayedLikes = likes + (liked ? 1 : 0);
+    final isSmallPhone = MediaQuery.of(context).size.width < 360;
 
     final card = MouseRegion(
       onEnter: (_) => setState(() => _hovering = true),
@@ -187,22 +188,26 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeader(context, post, author, typeLabel),
+                  _buildHeader(context, post, author, typeLabel, isSmallPhone),
                   const SizedBox(height: 12),
                   if (title.isNotEmpty) ...[
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 15,
+                        fontSize: isSmallPhone ? 14 : 15,
                       ),
                     ),
                     const SizedBox(height: 6),
                   ],
                   Text(
                     text,
-                    style: const TextStyle(color: Colors.white70, height: 1.35),
+                    style: TextStyle(
+                      color: Colors.white70,
+                      height: 1.35,
+                      fontSize: isSmallPhone ? 13 : 14,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   if (imageList.isNotEmpty) _buildImageArea(imageList),
@@ -211,9 +216,11 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      _pillOutlined(skill),
+                      _pillOutlined(skill, isSmallPhone),
                       if (skillTags.isNotEmpty)
-                        ...skillTags.take(2).map((tag) => _pillMuted(tag)),
+                        ...skillTags
+                            .take(2)
+                            .map((tag) => _pillMuted(tag, isSmallPhone)),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -288,6 +295,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
     Post? post,
     String author,
     String typeLabel,
+    bool isSmallPhone,
   ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -301,7 +309,15 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
               : null,
           child: CircleAvatar(
             backgroundColor: Colors.purple,
-            child: Text(author.isNotEmpty ? author[0].toUpperCase() : 'U'),
+            backgroundImage:
+                post?.authorAvatarUrl != null &&
+                    post!.authorAvatarUrl!.isNotEmpty
+                ? NetworkImage(post.authorAvatarUrl!)
+                : null,
+            child:
+                post?.authorAvatarUrl == null || post!.authorAvatarUrl!.isEmpty
+                ? Text(author.isNotEmpty ? author[0].toUpperCase() : 'U')
+                : null,
           ),
         ),
         const SizedBox(width: 10),
@@ -318,9 +334,10 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
                     : null,
                 child: Text(
                   author,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
+                    fontSize: isSmallPhone ? 15 : null,
                   ),
                 ),
               ),
@@ -343,7 +360,7 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
           child: const Icon(Icons.check, color: Colors.white, size: 12),
         ),
         const SizedBox(width: 8),
-        _pillFilled(typeLabel),
+        _pillFilled(typeLabel, isSmallPhone),
         IconButton(
           onPressed: () {},
           icon: const Icon(TablerIcons.dots, color: Colors.white70),
@@ -352,40 +369,52 @@ class _PostCardState extends State<PostCard> with TickerProviderStateMixin {
     );
   }
 
-  Widget _pillFilled(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+  Widget _pillFilled(String label, bool isSmallPhone) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: isSmallPhone ? 8 : 10,
+      vertical: 4,
+    ),
     decoration: BoxDecoration(
       color: _accent,
       borderRadius: BorderRadius.circular(12),
     ),
     child: Text(
       label,
-      style: const TextStyle(
+      style: TextStyle(
         color: Colors.white,
-        fontSize: 11,
+        fontSize: isSmallPhone ? 10 : 11,
         fontWeight: FontWeight.w600,
       ),
     ),
   );
 
-  Widget _pillOutlined(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+  Widget _pillOutlined(String label, bool isSmallPhone) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: isSmallPhone ? 8 : 10,
+      vertical: 4,
+    ),
     decoration: BoxDecoration(
       border: Border.all(color: _accent),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Text(label, style: const TextStyle(color: _accent)),
+    child: Text(
+      label,
+      style: TextStyle(color: _accent, fontSize: isSmallPhone ? 10 : null),
+    ),
   );
 
-  Widget _pillMuted(String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+  Widget _pillMuted(String label, bool isSmallPhone) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: isSmallPhone ? 6 : 8,
+      vertical: 4,
+    ),
     decoration: BoxDecoration(
       color: const Color(0xFF2A2838),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Text(
       label,
-      style: const TextStyle(color: Colors.white70, fontSize: 12),
+      style: TextStyle(color: Colors.white70, fontSize: isSmallPhone ? 10 : 12),
     ),
   );
 

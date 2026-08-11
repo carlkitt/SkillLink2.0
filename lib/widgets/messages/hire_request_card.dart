@@ -1,124 +1,30 @@
 import 'package:flutter/material.dart';
+
 import '../../providers/conversation_provider.dart';
 import '../../services/navigation_service.dart';
+import 'request_card_base.dart';
 
 class HireRequestCard extends StatelessWidget {
   final RequestCardItem request;
 
   const HireRequestCard({Key? key, required this.request}) : super(key: key);
 
+  void _openPost(BuildContext context) {
+    if (request.postId.isNotEmpty) {
+      PostNavigationService.openPostDetail(context, postId: request.postId);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF16151F),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF292636)),
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.work_outline,
-                color: Color(0xFF8D80FF),
-                size: 20,
-              ),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Hire Request',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2C273C),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Text(
-                  request.status,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            request.description,
-            style: const TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF27223A),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Text(
-                  request.skillTag,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {
-                    if (request.postId.isNotEmpty) {
-                      PostNavigationService.openPostDetail(
-                        context,
-                        postId: request.postId,
-                      );
-                    }
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFF534AB7)),
-                  ),
-                  child: const Text('View Request'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () {
-                    if (request.postId.isNotEmpty) {
-                      PostNavigationService.openPostDetail(
-                        context,
-                        postId: request.postId,
-                      );
-                    }
-                  },
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFF292636)),
-                  ),
-                  child: const Text('View Post'),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return RequestCardBase(
+      icon: Icons.work_outline,
+      title: 'Hire Request',
+      status: request.status,
+      skillTag: request.skillTag,
+      subtitle: request.description,
+      onViewRequest: () => _openPost(context),
+      onViewPost: () => _openPost(context),
     );
   }
 }

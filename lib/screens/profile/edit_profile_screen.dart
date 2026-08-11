@@ -12,7 +12,6 @@ import '../../services/auth_guard.dart';
 import '../../services/api_service.dart';
 import '../../services/upload_service.dart';
 import '../../widgets/navigation/app_nav_rail.dart';
-import '../../widgets/profile/profile_completion_bar.dart';
 import '../../widgets/profile/edit_profile_tabs/profile_basic_tab.dart';
 import '../../widgets/profile/edit_profile_tabs/profile_location_tab.dart';
 import '../../widgets/profile/edit_profile_tabs/profile_personal_tab.dart';
@@ -44,6 +43,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _hasChanges = false;
   int _completion = 0;
   int _selectedIndex = 0;
+
+  static const _tabs = [
+    _TabDef('Basic', TablerIcons.user),
+    _TabDef('Personal', TablerIcons.notes),
+    _TabDef('Location', TablerIcons.map_pin),
+    _TabDef('Education', TablerIcons.school),
+    _TabDef('Work & Skills', TablerIcons.briefcase),
+  ];
 
   @override
   void initState() {
@@ -138,6 +145,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (_isSaving) return;
     setState(() => _isSaving = true);
 
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
     try {
       final updates = {
         'name': _nameController.text.trim(),
@@ -172,13 +181,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _completion = _calculateCompletion();
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      scaffoldMessenger.showSnackBar(
         const SnackBar(content: Text('Profile updated successfully.')),
       );
       Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        scaffoldMessenger.showSnackBar(
           const SnackBar(content: Text('Failed to save profile.')),
         );
       }
@@ -197,7 +206,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _hasChanges = true;
         _completion = _calculateCompletion();
       });
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Profile photo upload failed: $error');
+      debugPrint('$stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Profile photo upload failed.')),
@@ -214,7 +225,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _hasChanges = true;
         _completion = _calculateCompletion();
       });
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Cover photo upload failed: $error');
+      debugPrint('$stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Cover photo upload failed.')),
@@ -233,6 +246,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       builder: (context) {
         return AlertDialog(
           backgroundColor: AppColors.surfacePrimary,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: const Text(
             'Discard changes?',
             style: TextStyle(color: Colors.white),
@@ -263,6 +279,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 1000;
+        final narrow = constraints.maxWidth < 560;
         return PopScope(
           canPop: !_hasChanges,
           onPopInvokedWithResult: (bool didPop, Object? result) async {
@@ -276,226 +293,541 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           },
           child: Scaffold(
             backgroundColor: AppColors.bgPrimary,
-            appBar: AppBar(
-              backgroundColor: AppColors.surfacePrimary,
-              elevation: 0,
-              centerTitle: true,
-              title: const Text('Edit Profile'),
-              leading: IconButton(
-                icon: const Icon(TablerIcons.arrow_left),
-                onPressed: () async {
-                  final navigator = Navigator.of(context);
-                  if (await _onWillPop()) {
-                    navigator.pop(false);
-                  }
-                },
-              ),
-              actions: [
-                TextButton(
-                  onPressed: _isSaving ? null : _saveProfile,
-                  child: Text(
-                    'Save',
-                    style: TextStyle(
-                      color: _isSaving ? Colors.white38 : Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
             body: SafeArea(
               child: Row(
                 children: [
-                  AppNavRail(
-                    activeItem: AppNavItem.profile,
-                    compact: compact,
-                    onItemSelected: _handleNavSelection,
-                    onViewProfile: _openProfile,
-                  ),
+                  if (!compact)
+                    AppNavigation(
+                      activeItem: AppNavItem.profile,
+                      compact: compact,
+                      onItemSelected: _handleNavSelection,
+                      onViewProfile: _openProfile,
+                    ),
                   Expanded(
-                    child: FutureBuilder<Map<String, dynamic>>(
-                      future: _profileFuture,
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        }
-                        if (snapshot.hasError) {
-                          return Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text(
-                                  'Unable to load profile.',
-                                  style: TextStyle(color: Colors.white70),
-                                ),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: () => setState(
-                                    () => _profileFuture = _loadProfile(),
+                    child: Column(
+                      children: [
+                        _buildHeader(),
+                        Expanded(
+                          child: FutureBuilder<Map<String, dynamic>>(
+                            future: _profileFuture,
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState ==
+                                  ConnectionState.waiting) {
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              }
+                              if (snapshot.hasError) {
+                                return Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text(
+                                        'Unable to load profile.',
+                                        style: TextStyle(color: Colors.white70),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      ElevatedButton(
+                                        onPressed: () => setState(
+                                          () => _profileFuture = _loadProfile(),
+                                        ),
+                                        child: const Text('Retry'),
+                                      ),
+                                    ],
                                   ),
-                                  child: const Text('Retry'),
-                                ),
-                              ],
-                            ),
-                          );
-                        }
+                                );
+                              }
 
-                        return Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ProfileCompletionBar(percentage: _completion),
-                              const SizedBox(height: 18),
-                              _buildTabBar(),
-                              const SizedBox(height: 18),
-                              Expanded(child: _buildTabContent()),
-                            ],
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                child: CustomScrollView(
+                                  key: const ValueKey('edit-profile-body'),
+                                  physics: const BouncingScrollPhysics(),
+                                  slivers: [
+                                    SliverToBoxAdapter(
+                                      child: Padding(
+                                        padding: EdgeInsets.all(narrow ? 14 : 20),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            _buildCompletionCard(),
+                                            const SizedBox(height: 16),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    SliverPersistentHeader(
+                                      pinned: true,
+                                      delegate: _StickyTabBarDelegate(
+                                        child: Container(
+                                          color: AppColors.bgPrimary,
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: narrow ? 14 : 20,
+                                            vertical: 8,
+                                          ),
+                                          child: _buildTabBar(narrow),
+                                        ),
+                                        height: 64,
+                                      ),
+                                    ),
+                                    SliverToBoxAdapter(
+                                      child: Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          narrow ? 14 : 20,
+                                          16,
+                                          narrow ? 14 : 20,
+                                          20,
+                                        ),
+                                        child: AnimatedSwitcher(
+                                          duration: const Duration(
+                                            milliseconds: 200,
+                                          ),
+                                          transitionBuilder: (child, animation) =>
+                                              FadeTransition(
+                                            opacity: animation,
+                                            child: SlideTransition(
+                                              position: Tween<Offset>(
+                                                begin: const Offset(0, 0.02),
+                                                end: Offset.zero,
+                                              ).animate(animation),
+                                              child: child,
+                                            ),
+                                          ),
+                                          child: Container(
+                                            key: ValueKey(_selectedIndex),
+                                            child: _buildTabContent(),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
+            bottomNavigationBar: compact
+                ? AppNavigation(
+                    activeItem: AppNavItem.profile,
+                    useBottomNav: true,
+                    onItemSelected: _handleNavSelection,
+                    onViewProfile: _openProfile,
+                  )
+                : null,
           ),
         );
       },
     );
   }
 
+  Widget _buildHeader() {
+    return Container(
+      height: 56,
+      decoration: const BoxDecoration(
+        color: AppColors.surfacePrimary,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(TablerIcons.arrow_left),
+            onPressed: () async {
+              final navigator = Navigator.of(context);
+              if (await _onWillPop()) {
+                navigator.pop(false);
+              }
+            },
+          ),
+          const Expanded(
+            child: Text(
+              'Edit Profile',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              child: ElevatedButton(
+                onPressed: _isSaving ? null : _saveProfile,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.accentPrimary,
+                  disabledBackgroundColor: AppColors.accentPrimary.withOpacity(
+                    0.4,
+                  ),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: _isSaving
+                      ? const SizedBox(
+                          key: ValueKey('saving'),
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Save',
+                          key: ValueKey('save'),
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletionCard() {
+    final color = _completion >= 80
+        ? const Color(0xFF4ADE80)
+        : _completion >= 40
+        ? AppColors.highlight
+        : const Color(0xFFF87171);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfacePrimary,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Profile completion',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              const Spacer(),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: _completion.toDouble()),
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOutCubic,
+                builder: (context, value, _) => Text(
+                  '${value.round()}%',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              height: 8,
+              color: AppColors.surfaceSecondary,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: _completion / 100),
+                    duration: const Duration(milliseconds: 500),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, value, _) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        width: constraints.maxWidth * value.clamp(0.0, 1.0),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              AppColors.accentPrimary,
+                              Color(0xFF6c4fd4),
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabBar(bool narrow) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: [
+          for (int i = 0; i < _tabs.length; i++) ...[
+            _EditTabChip(
+              tab: _tabs[i],
+              selected: i == _selectedIndex,
+              compact: narrow,
+              onTap: () => setState(() => _selectedIndex = i),
+            ),
+            if (i != _tabs.length - 1) const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+
   void _handleNavSelection(AppNavItem item) {
     switch (item) {
       case AppNavItem.home:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/home');
         break;
       case AppNavItem.nearby:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const NearbyScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/nearby');
         break;
       case AppNavItem.post:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/post');
         break;
       case AppNavItem.messages:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MessagesScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/messages');
         break;
       case AppNavItem.profile:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const EditProfileScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/profile');
         break;
     }
   }
 
   void _openProfile() {
-    final userId = AuthProvider.userId ?? '';
-    if (userId.isEmpty) {
-      return;
-    }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
-  }
-
-  Widget _buildTabBar() {
-    const tabs = [
-      'Basic',
-      'Personal',
-      'Location',
-      'Education',
-      'Work & Skills',
-    ];
-    return ToggleButtons(
-      isSelected: List.generate(
-        tabs.length,
-        (index) => index == _selectedIndex,
-      ),
-      onPressed: (index) => setState(() => _selectedIndex = index),
-      borderRadius: BorderRadius.circular(16),
-      selectedColor: Colors.white,
-      color: Colors.white70,
-      fillColor: AppColors.accentPrimary,
-      constraints: const BoxConstraints(minHeight: 42, minWidth: 100),
-      children: tabs.map((label) => Text(label)).toList(),
-    );
+    Navigator.of(context).pushReplacementNamed('/profile');
   }
 
   Widget _buildTabContent() {
     switch (_selectedIndex) {
       case 0:
-        return SingleChildScrollView(
-          child: ProfileBasicTab(
-            nameController: _nameController,
-            usernameController: _usernameController,
-            profilePhotoUrl: _avatarUrl,
-            coverPhotoUrl: _coverUrl,
-            onPickProfilePhoto: _pickProfilePhoto,
-            onPickCoverPhoto: _pickCoverPhoto,
-          ),
+        return ProfileBasicTab(
+          nameController: _nameController,
+          usernameController: _usernameController,
+          profilePhotoUrl: _avatarUrl,
+          coverPhotoUrl: _coverUrl,
+          onPickProfilePhoto: _pickProfilePhoto,
+          onPickCoverPhoto: _pickCoverPhoto,
         );
       case 1:
-        return SingleChildScrollView(
-          child: ProfilePersonalTab(
-            bioController: _bioController,
-            phoneController: _phoneController,
-            emailController: _emailController,
-          ),
+        return ProfilePersonalTab(
+          bioController: _bioController,
+          phoneController: _phoneController,
+          emailController: _emailController,
         );
       case 2:
-        return SingleChildScrollView(
-          child: ProfileLocationTab(locationController: _locationController),
-        );
+        return ProfileLocationTab(locationController: _locationController);
       case 3:
-        return SingleChildScrollView(child: _buildEducationTab());
+        return _buildEducationTab();
       default:
-        return SingleChildScrollView(
-          child: ProfileWorkSkillsTab(
-            workController: _workController,
-            skillsController: _skillsController,
-            interestsController: _interestsController,
-          ),
+        return ProfileWorkSkillsTab(
+          workController: _workController,
+          skillsController: _skillsController,
+          interestsController: _interestsController,
         );
     }
   }
 
   Widget _buildEducationTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Education',
-          style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _educationController,
-          style: const TextStyle(color: Colors.white),
-          maxLines: 4,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: const Color(0xFF1E1D2A),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 14,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide.none,
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfacePrimary,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(TablerIcons.school, size: 16, color: AppColors.textHint),
+              SizedBox(width: 8),
+              Text(
+                'Education',
+                style: TextStyle(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _educationController,
+            style: const TextStyle(color: Colors.white),
+            maxLines: 5,
+            minLines: 4,
+            decoration: InputDecoration(
+              hintText: 'Schools, degrees, certifications…',
+              hintStyle: const TextStyle(color: AppColors.textHint),
+              filled: true,
+              fillColor: AppColors.surfaceSecondary,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.accentPrimary),
+              ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StickyTabBarDelegate extends SliverPersistentHeaderDelegate {
+  final Widget child;
+  final double height;
+
+  _StickyTabBarDelegate({required this.child, required this.height});
+
+  @override
+  Widget build(
+      BuildContext context, double shrinkOffset, bool overlapsContent) {
+    return SizedBox(
+      height: height,
+      child: Material(
+        color: AppColors.bgPrimary,
+        elevation: overlapsContent ? 4 : 0,
+        child: child,
+      ),
+    );
+  }
+
+  @override
+  double get maxExtent => height;
+
+  @override
+  double get minExtent => height;
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    return oldDelegate != this;
+  }
+}
+
+class _TabDef {
+  final String label;
+  final IconData icon;
+  const _TabDef(this.label, this.icon);
+}
+
+class _EditTabChip extends StatefulWidget {
+  final _TabDef tab;
+  final bool selected;
+  final bool compact;
+  final VoidCallback onTap;
+
+  const _EditTabChip({
+    required this.tab,
+    required this.selected,
+    required this.compact,
+    required this.onTap,
+  });
+
+  @override
+  State<_EditTabChip> createState() => _EditTabChipState();
+}
+
+class _EditTabChipState extends State<_EditTabChip> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = widget.selected;
+
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 12 : 16,
+            vertical: widget.compact ? 8 : 10,
+          ),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(
+                    colors: [AppColors.accentPrimary, Color(0xFF6c4fd4)],
+                  )
+                : null,
+            color: selected ? null : AppColors.surfaceSecondary,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? Colors.transparent : AppColors.border,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: AppColors.accentPrimary.withOpacity(0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ]
+                : [],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                widget.tab.icon,
+                size: 15,
+                color: selected ? Colors.white : AppColors.textHint,
+              ),
+              const SizedBox(width: 6),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                  color: selected ? Colors.white : AppColors.textSecondary,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+                child: Text(widget.tab.label),
+              ),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
 }

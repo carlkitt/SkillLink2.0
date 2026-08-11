@@ -32,7 +32,7 @@ class PostDetailScreen extends StatefulWidget {
 }
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
-  late Future<Map<String, dynamic>> _postFuture;
+  Future<Map<String, dynamic>>? _postFuture;
   Map<String, dynamic>? _replyTarget;
   final ScrollController _scrollController = ScrollController();
   final FocusNode _commentFocusNode = FocusNode();
@@ -57,7 +57,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (replyId.isEmpty) {
         throw ArgumentError('Reply target id cannot be empty.');
       }
-      await ApiService.replyComment(replyId, text);
+      await ApiService.replyComment(replyId, text, postId: widget.postId);
     } else {
       if (widget.postId.isEmpty) {
         throw ArgumentError('Post id cannot be empty.');
@@ -91,11 +91,27 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final postFuture = _postFuture;
+    if (postFuture == null) {
+      return const Scaffold(
+        backgroundColor: AppColors.bgPrimary,
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 1000;
+        final isPhone = constraints.maxWidth < 400;
         return Scaffold(
           backgroundColor: AppColors.bgPrimary,
+          bottomNavigationBar: compact
+              ? AppNavigation(
+                  activeItem: AppNavItem.home,
+                  useBottomNav: true,
+                  onItemSelected: _handleNavSelection,
+                  onViewProfile: _openProfile,
+                )
+              : null,
           appBar: AppBar(
             backgroundColor: AppColors.surfacePrimary,
             elevation: 0,
@@ -108,15 +124,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           body: SafeArea(
             child: Row(
               children: [
-                AppNavRail(
-                  activeItem: AppNavItem.home,
-                  compact: compact,
-                  onItemSelected: _handleNavSelection,
-                  onViewProfile: _openProfile,
-                ),
+                if (!compact)
+                  AppNavigation(
+                    activeItem: AppNavItem.home,
+                    compact: compact,
+                    onItemSelected: _handleNavSelection,
+                    onViewProfile: _openProfile,
+                  ),
                 Expanded(
                   child: FutureBuilder<Map<String, dynamic>>(
-                    future: _postFuture,
+                    future: postFuture,
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(child: CircularProgressIndicator());
@@ -151,7 +168,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       final post = snapshot.data ?? {};
                       final comments = _normalizeComments(post['comments']);
                       final author =
-                          post['authorName']?.toString() ?? 'Unknown';
+                          post['authorName']?.toString() ??
+                          post['author']?['name']?.toString() ??
+                          'Unknown';
                       final title = post['title']?.toString() ?? 'Post';
                       final body = post['text']?.toString() ?? '';
                       final skill = post['skill']?.toString() ?? 'Skill';
@@ -180,6 +199,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       if (widget.focusCommentsOnOpen && mounted) {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           if (!mounted) return;
+                          if (!_scrollController.hasClients) return;
                           _scrollController.animateTo(
                             _scrollController.position.maxScrollExtent,
                             duration: const Duration(milliseconds: 250),
@@ -193,7 +213,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
                       final isWide = constraints.maxWidth >= 1000;
                       return Padding(
-                        padding: const EdgeInsets.all(14),
+                        padding: EdgeInsets.all(isPhone ? 10 : 14),
                         child: isWide
                             ? Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,6 +234,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       shares,
                                       postType,
                                       authorId,
+                                      isPhone,
                                     ),
                                   ),
                                   const SizedBox(width: 14),
@@ -223,28 +244,41 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   ),
                                 ],
                               )
-                            : Column(
-                                children: [
-                                  _buildPostPanel(
-                                    author,
-                                    authorHandle,
-                                    verified,
-                                    timestamp,
-                                    title,
-                                    body,
-                                    images,
-                                    skill,
-                                    likes,
-                                    commentCount,
-                                    shares,
-                                    postType,
-                                    authorId,
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Expanded(
-                                    child: _buildCommentsPanel(comments),
-                                  ),
-                                ],
+                            // On phone/tablet the post panel's height is
+                            // unpredictable (image, body length, etc.), so
+                            // the whole column scrolls together instead of
+                            // giving the comments panel a fixed/Expanded
+                            // height that can overflow.
+                            : SingleChildScrollView(
+                                controller: _scrollController,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _buildPostPanel(
+                                      author,
+                                      authorHandle,
+                                      verified,
+                                      timestamp,
+                                      title,
+                                      body,
+                                      images,
+                                      skill,
+                                      likes,
+                                      commentCount,
+                                      shares,
+                                      postType,
+                                      authorId,
+                                      isPhone,
+                                    ),
+                                    SizedBox(height: isPhone ? 10 : 14),
+                                    _buildCommentsPanel(
+                                      comments,
+                                      compact: true,
+                                      isPhone: isPhone,
+                                    ),
+                                  ],
+                                ),
                               ),
                       );
                     },
@@ -261,45 +295,25 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   void _handleNavSelection(AppNavItem item) {
     switch (item) {
       case AppNavItem.home:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/home');
         break;
       case AppNavItem.nearby:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const NearbyScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/nearby');
         break;
       case AppNavItem.post:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/post');
         break;
       case AppNavItem.messages:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MessagesScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/messages');
         break;
       case AppNavItem.profile:
-        final userId = AuthProvider.userId ?? '';
-        if (userId.isEmpty) {
-          return;
-        }
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
-        );
+        Navigator.of(context).pushReplacementNamed('/profile');
         break;
     }
   }
 
   void _openProfile() {
-    final userId = AuthProvider.userId ?? '';
-    if (userId.isEmpty) {
-      return;
-    }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
+    Navigator.of(context).pushReplacementNamed('/profile');
   }
 
   Widget _buildPostPanel(
@@ -316,14 +330,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     int shares,
     String postType,
     String authorId,
+    bool isPhone,
   ) {
+    final titleSize = isPhone ? 17.0 : 20.0;
+    final bodySize = isPhone ? 13.0 : 14.0;
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfacePrimary,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(isPhone ? 14 : 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -337,7 +355,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                       )
                     : null,
                 child: CircleAvatar(
-                  radius: 20,
+                  radius: isPhone ? 17 : 20,
                   backgroundColor: Colors.purple,
                   child: Text(
                     author.isNotEmpty ? author[0] : 'U',
@@ -352,18 +370,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   children: [
                     Row(
                       children: [
-                        GestureDetector(
-                          onTap: authorId.isNotEmpty
-                              ? () => PostNavigationService.openProfile(
-                                  context,
-                                  userId: authorId,
-                                )
-                              : null,
-                          child: Text(
-                            author,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: GestureDetector(
+                            onTap: authorId.isNotEmpty
+                                ? () => PostNavigationService.openProfile(
+                                    context,
+                                    userId: authorId,
+                                  )
+                                : null,
+                            child: Text(
+                              author,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: isPhone ? 13 : 14,
+                              ),
                             ),
                           ),
                         ),
@@ -378,11 +400,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               color: AppColors.accentPrimary,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Text(
+                            child: Text(
                               'Verified',
                               style: TextStyle(
                                 color: AppColors.textPrimary,
-                                fontSize: 11,
+                                fontSize: isPhone ? 10 : 11,
                               ),
                             ),
                           ),
@@ -395,17 +417,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         if (authorHandle.isNotEmpty)
                           Text(
                             '@$authorHandle',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textHint,
-                              fontSize: 12,
+                              fontSize: isPhone ? 11 : 12,
                             ),
                           ),
                         if (authorHandle.isNotEmpty) const SizedBox(width: 8),
                         Text(
                           _formatTimeAgo(timestamp),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textHint,
-                            fontSize: 12,
+                            fontSize: isPhone ? 11 : 12,
                           ),
                         ),
                       ],
@@ -415,28 +437,28 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: isPhone ? 12 : 16),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 20,
+              fontSize: titleSize,
               fontWeight: FontWeight.bold,
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: isPhone ? 10 : 14),
           Text(
             body,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 14,
+              fontSize: bodySize,
             ),
           ),
           if (images.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            _buildImageGrid(images),
+            SizedBox(height: isPhone ? 10 : 14),
+            _buildImageGrid(images, isPhone),
           ],
-          const SizedBox(height: 14),
+          SizedBox(height: isPhone ? 10 : 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -445,13 +467,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             ),
             child: Text(
               skill,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.accentPrimary,
                 fontWeight: FontWeight.w600,
+                fontSize: isPhone ? 12 : 14,
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: isPhone ? 10 : 14),
           PostActionBar(
             post: Post.fromJson({
               '_id': widget.postId,
@@ -490,7 +513,35 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  Widget _buildCommentsPanel(List<Map<String, dynamic>> comments) {
+  // `compact` = this panel lives inside the page's own SingleChildScrollView
+  // (phone/tablet layout), so the comment list must NOT be wrapped in
+  // Expanded/its own scroll view — it just lays out at its natural height
+  // and the outer scroll handles the rest. On the wide desktop layout
+  // (compact == false) the panel sits in a bounded-height sidebar, so it
+  // keeps its own internal scroll for the comment list.
+  Widget _buildCommentsPanel(
+    List<Map<String, dynamic>> comments, {
+    bool compact = false,
+    bool isPhone = false,
+  }) {
+    final commentThread = CommentThread(
+      comments: comments,
+      onReply: _handleReply,
+      onLike: _handleLikeComment,
+    );
+
+    final commentsArea = compact
+        ? Padding(
+            padding: EdgeInsets.all(isPhone ? 10 : 14),
+            child: commentThread,
+          )
+        : Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: SingleChildScrollView(child: commentThread),
+            ),
+          );
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfacePrimary,
@@ -498,41 +549,33 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            decoration: BoxDecoration(
+            padding: EdgeInsets.symmetric(
+              horizontal: isPhone ? 14 : 18,
+              vertical: isPhone ? 12 : 16,
+            ),
+            decoration: const BoxDecoration(
               color: AppColors.surfaceSecondary,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(18),
-              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
             ),
             child: Text(
               'Comments (${comments.length})',
-              style: const TextStyle(
-                fontSize: 16,
+              style: TextStyle(
+                fontSize: isPhone ? 14 : 16,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
               ),
             ),
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: SingleChildScrollView(
-                child: CommentThread(
-                  comments: comments,
-                  onReply: _handleReply,
-                  onLike: _handleLikeComment,
-                ),
-              ),
-            ),
-          ),
+          commentsArea,
           Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(isPhone ? 10 : 14),
             child: CommentComposer(
               onSubmit: _submitComment,
+              focusNode: _commentFocusNode,
               mode: _replyTarget != null
                   ? ComposerMode.reply
                   : ComposerMode.newComment,
@@ -553,14 +596,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  Widget _buildImageGrid(List<String> images) {
+  Widget _buildImageGrid(List<String> images, bool isPhone) {
+    final singleHeight = isPhone ? 180.0 : 240.0;
+    final rowHeight = isPhone ? 140.0 : 180.0;
+
     if (images.length == 1) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: Image.network(
           images.first,
           fit: BoxFit.cover,
-          height: 240,
+          height: singleHeight,
           width: double.infinity,
         ),
       );
@@ -571,7 +617,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: Image.network(images[0], fit: BoxFit.cover, height: 180),
+            child: Image.network(
+              images[0],
+              fit: BoxFit.cover,
+              height: rowHeight,
+            ),
           ),
         ),
         const SizedBox(width: 8),

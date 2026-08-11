@@ -86,8 +86,11 @@ class _CommentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final author = comment['authorName']?.toString() ?? 'Unknown';
-    final handle = comment['authorHandle']?.toString() ?? '';
+    final author = comment['authorName']?.toString() ??
+        comment['author']?['name']?.toString() ??
+        'Unknown';
+    final handle = comment['authorHandle']?.toString() ??
+        comment['author']?['username']?.toString() ?? '';
     final avatarUrl = comment['authorAvatarUrl']?.toString();
     final text = comment['text']?.toString() ?? '';
     final time = comment['createdAt']?.toString();

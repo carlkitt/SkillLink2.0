@@ -14,8 +14,18 @@ import '../../widgets/home/people_you_may_know_widget.dart';
 import '../../widgets/home/recent_activity_widget.dart';
 import '../../widgets/navigation/app_nav_rail.dart';
 
+class _Breakpoints {
+  // Below this, the persistent sidebar gives way to bottom nav and the
+  // right-hand widgets column is dropped entirely.
+  static const compact = 1000.0;
+  // Below this, tighten padding/spacing further for phone-sized screens.
+  static const mobile = 480.0;
+}
+
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  const HomeScreen({Key? key, this.showAppNavigation = true}) : super(key: key);
+
+  final bool showAppNavigation;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -36,18 +46,22 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 1000;
+        final compact = constraints.maxWidth < _Breakpoints.compact;
+        final isMobile = constraints.maxWidth < _Breakpoints.mobile;
+        final feedPadding = isMobile ? 10.0 : 12.0;
+
         return Scaffold(
           backgroundColor: const Color(0xFF0D0C14),
           body: SafeArea(
             child: Row(
               children: [
-                AppNavRail(
-                  activeItem: AppNavItem.home,
-                  compact: compact,
-                  onItemSelected: _handleNavSelection,
-                  onViewProfile: _openProfile,
-                ),
+                if (!compact && widget.showAppNavigation)
+                  AppNavigation(
+                    activeItem: AppNavItem.home,
+                    compact: compact,
+                    onItemSelected: _handleNavSelection,
+                    onViewProfile: _openProfile,
+                  ),
                 Expanded(
                   flex: 3,
                   child: Align(
@@ -57,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       // stretching cards edge-to-edge on wide windows.
                       constraints: const BoxConstraints(maxWidth: 640),
                       child: Padding(
-                        padding: const EdgeInsets.all(12.0),
+                        padding: EdgeInsets.all(feedPadding),
                         child: FutureBuilder<List<Post>>(
                           future: _postsFuture,
                           builder: (context, snap) {
@@ -65,24 +79,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
                             if (snap.connectionState ==
                                 ConnectionState.waiting) {
-                              content = _buildSkeletonList();
+                              content = _buildSkeletonList(isMobile);
                             } else if (snap.hasError) {
-                              content = _buildError();
+                              content = _buildError(isMobile);
                             } else {
                               final posts = snap.data ?? <Post>[];
                               content = posts.isEmpty
-                                  ? const Center(
-                                      key: ValueKey('empty'),
-                                      child: Text(
-                                        'No posts yet',
-                                        style: TextStyle(color: Colors.white54),
-                                      ),
-                                    )
+                                  ? _buildEmpty(isMobile)
                                   : ListView.separated(
                                       key: const ValueKey('posts'),
                                       itemCount: posts.length,
                                       separatorBuilder: (_, __) =>
-                                          const SizedBox(height: 12),
+                                          SizedBox(height: isMobile ? 10 : 12),
                                       itemBuilder: (context, index) => PostCard(
                                         post: posts[index],
                                         index: index,
@@ -123,18 +131,26 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
+          bottomNavigationBar: compact && widget.showAppNavigation
+              ? AppNavigation(
+                  activeItem: AppNavItem.home,
+                  useBottomNav: true,
+                  onItemSelected: _handleNavSelection,
+                  onViewProfile: _openProfile,
+                )
+              : null,
         );
       },
     );
   }
 
-  Widget _buildSkeletonList() {
+  Widget _buildSkeletonList(bool isMobile) {
     return ListView.separated(
       key: const ValueKey('skeleton'),
       itemCount: 3,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, __) => SizedBox(height: isMobile ? 10 : 12),
       itemBuilder: (_, __) => Container(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.all(isMobile ? 12 : 14),
         decoration: BoxDecoration(
           color: const Color(0xFF16151F),
           borderRadius: BorderRadius.circular(10),
@@ -143,17 +159,17 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              children: const [
+              children: [
                 ShimmerBox(
-                  height: 40,
-                  width: 40,
-                  borderRadius: BorderRadius.all(Radius.circular(20)),
+                  height: isMobile ? 34 : 40,
+                  width: isMobile ? 34 : 40,
+                  borderRadius: const BorderRadius.all(Radius.circular(20)),
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+                    children: const [
                       ShimmerLine(height: 12, widthFactor: 0.35),
                       SizedBox(height: 6),
                       ShimmerLine(height: 10, widthFactor: 0.2),
@@ -162,34 +178,66 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: isMobile ? 12 : 14),
             const ShimmerLine(height: 12, widthFactor: 0.9),
             const SizedBox(height: 6),
             const ShimmerLine(height: 12, widthFactor: 0.6),
-            const SizedBox(height: 14),
-            const ShimmerBox(height: 140),
+            SizedBox(height: isMobile ? 12 : 14),
+            ShimmerBox(height: isMobile ? 110 : 140),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildError() {
+  Widget _buildEmpty(bool isMobile) {
+    return Center(
+      key: const ValueKey('empty'),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: isMobile ? 32 : 48,
+        ),
+        child: Text(
+          'No posts yet',
+          style: TextStyle(
+            color: Colors.white54,
+            fontSize: isMobile ? 13.5 : 14,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildError(bool isMobile) {
     return Center(
       key: const ValueKey('error'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'Failed to load posts',
-            style: TextStyle(color: Colors.white70),
-          ),
-          const SizedBox(height: 8),
-          ElevatedButton(
-            onPressed: () => setState(() => _postsFuture = _loadPosts()),
-            child: const Text('Retry'),
-          ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: isMobile ? 32 : 48,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Failed to load posts',
+              style: TextStyle(
+                color: Colors.white70,
+                fontSize: isMobile ? 13.5 : 14,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: isMobile ? 10 : 8),
+            SizedBox(
+              width: isMobile ? double.infinity : null,
+              child: ElevatedButton(
+                onPressed: () => setState(() => _postsFuture = _loadPosts()),
+                child: const Text('Retry'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -198,46 +246,26 @@ class _HomeScreenState extends State<HomeScreen> {
     switch (item) {
       case AppNavItem.home:
         if (ModalRoute.of(context)?.settings.name != '/home') {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const HomeScreen()),
-          );
+          Navigator.of(context).pushReplacementNamed('/home');
         }
         break;
       case AppNavItem.nearby:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const NearbyScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/nearby');
         break;
       case AppNavItem.post:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/post');
         break;
       case AppNavItem.messages:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MessagesScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/messages');
         break;
       case AppNavItem.profile:
-        final userId = AuthProvider.userId ?? '';
-        if (userId.isEmpty) {
-          return;
-        }
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
-        );
+        Navigator.of(context).pushReplacementNamed('/profile');
         break;
     }
   }
 
   void _openProfile() {
-    final userId = AuthProvider.userId ?? '';
-    if (userId.isEmpty) {
-      return;
-    }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
+    Navigator.of(context).pushReplacementNamed('/profile');
   }
 
   Future<List<Post>> _loadPosts() async {

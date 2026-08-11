@@ -7,9 +7,11 @@ import '../../screens/messages/messages_screen.dart';
 import '../../screens/post/create_post_screen.dart';
 import '../../screens/profile/edit_profile_screen.dart';
 import '../../screens/nearby/nearby_screen.dart';
+import '../../screens/requests/my_requests_screen.dart';
 import '../../screens/splash/splash_screen.dart';
 import '../../services/auth_guard.dart';
 import '../../services/api_service.dart';
+import '../../widgets/common/ui_effects.dart';
 import '../../widgets/navigation/app_nav_rail.dart';
 import '../../widgets/profile/profile_header.dart';
 import '../../widgets/profile/profile_info_cards.dart';
@@ -17,8 +19,13 @@ import '../../widgets/profile/profile_tabs.dart';
 
 class ProfileScreen extends StatefulWidget {
   final String userId;
+  final bool showAppNavigation;
 
-  const ProfileScreen({required this.userId, super.key});
+  const ProfileScreen({
+    required this.userId,
+    this.showAppNavigation = true,
+    super.key,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -30,6 +37,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isFollowing = false;
   bool _followStateInitialized = false;
   bool _followInProgress = false;
+
+  // Below this width, the two-column profile layout collapses into a
+  // single scrolling column so it fits comfortably on small phones.
+  static const double _stackedBreakpoint = 760;
 
   @override
   void initState() {
@@ -95,43 +106,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 1000;
+        final stacked = constraints.maxWidth < _stackedBreakpoint;
         return Scaffold(
           backgroundColor: AppColors.bgPrimary,
           body: SafeArea(
             child: Row(
               children: [
-                AppNavRail(
-                  activeItem: AppNavItem.profile,
-                  compact: compact,
-                  onItemSelected: _handleNavSelection,
-                  onViewProfile: _openProfile,
-                ),
+                if (!compact && widget.showAppNavigation)
+                  AppNavigation(
+                    activeItem: AppNavItem.profile,
+                    compact: compact,
+                    onItemSelected: _handleNavSelection,
+                    onViewProfile: _openProfile,
+                  ),
                 Expanded(
                   child: FutureBuilder<Map<String, dynamic>>(
                     future: _profileFuture,
                     builder: (context, profileSnapshot) {
                       if (profileSnapshot.connectionState ==
                           ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
+                        return _buildProfileSkeleton(stacked);
                       }
 
                       if (profileSnapshot.hasError) {
-                        return Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                'Failed to load profile',
-                                style: TextStyle(color: Colors.white70),
-                              ),
-                              const SizedBox(height: 10),
-                              ElevatedButton(
-                                onPressed: () => setState(() => _loadData()),
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
-                        );
+                        return _buildErrorState('Failed to load profile');
                       }
 
                       final user = profileSnapshot.data ?? {};
@@ -151,122 +149,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         });
                       }
 
-                      final isWide = constraints.maxWidth >= 1000;
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: isWide ? 2 : 1,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12.0),
+                      final headerColumn = _buildHeaderColumn(
+                        user,
+                        isOwnProfile,
+                      );
+                      final postsColumn = _buildPostsColumn(user);
+
+                      if (stacked) {
+                        // Keep the top spacer outside the scroll viewport so the
+                        // scrollbar stays aligned with the actual content instead of
+                        // appearing pulled up by an internal inset.
+                        return Column(
+                          children: [
+                            const SizedBox(height: 12),
+                            Expanded(
                               child: SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(
+                                  12.0,
+                                  0,
+                                  12.0,
+                                  12.0,
+                                ),
                                 child: Column(
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    ProfileHeader(
-                                      user: user,
-                                      isOwnProfile: isOwnProfile,
-                                      isFollowing: _isFollowing,
-                                      unreadNotifications:
-                                          user['unreadNotifications'] as int? ??
-                                          0,
-                                      pendingRequestsCount:
-                                          user['pendingRequestsCount']
-                                              as int? ??
-                                          0,
-                                      onEditProfile: isOwnProfile
-                                          ? () async {
-                                              final updated =
-                                                  await Navigator.of(
-                                                    context,
-                                                  ).push<bool>(
-                                                    MaterialPageRoute(
-                                                      builder: (_) =>
-                                                          const EditProfileScreen(),
-                                                    ),
-                                                  );
-                                              if (updated == true && mounted) {
-                                                setState(_loadData);
-                                              }
-                                            }
-                                          : null,
-                                      onMyRequests: isOwnProfile ? () {} : null,
-                                      onShareProfile: () {},
-                                      onLogout: isOwnProfile
-                                          ? () async {
-                                              await ApiService.logout();
-                                              if (!mounted) return;
-                                              Navigator.of(
-                                                context,
-                                              ).pushReplacement(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const SplashScreen(
-                                                        nextRoute: '/welcome',
-                                                      ),
-                                                ),
-                                              );
-                                            }
-                                          : null,
-                                      onFollowToggle: isOwnProfile
-                                          ? null
-                                          : _toggleFollow,
-                                      onMessage: isOwnProfile ? null : () {},
-                                    ),
+                                    headerColumn,
                                     const SizedBox(height: 16),
-                                    ProfileInfoCards(
-                                      user: user,
-                                      isOwnProfile: isOwnProfile,
-                                    ),
+                                    postsColumn,
                                   ],
                                 ),
                               ),
                             ),
-                          ),
-                          Expanded(
-                            flex: isWide ? 4 : 2,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12.0),
-                              child: FutureBuilder<List<Map<String, dynamic>>>(
-                                future: _postsFuture,
-                                builder: (context, postsSnapshot) {
-                                  if (postsSnapshot.connectionState ==
-                                      ConnectionState.waiting) {
-                                    return const Center(
-                                      child: CircularProgressIndicator(),
-                                    );
-                                  }
-                                  if (postsSnapshot.hasError) {
-                                    return Center(
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Text(
-                                            'Failed to load posts',
-                                            style: TextStyle(
-                                              color: Colors.white70,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 10),
-                                          ElevatedButton(
-                                            onPressed: () =>
-                                                setState(() => _loadData()),
-                                            child: const Text('Retry'),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  }
+                          ],
+                        );
+                      }
 
-                                  final posts = postsSnapshot.data ?? [];
-                                  final orderedPosts = _sortPinnedFirst(posts);
-                                  return ProfileTabs(
-                                    posts: orderedPosts,
-                                    user: user,
-                                  );
-                                },
-                              ),
+                      final isWide = constraints.maxWidth >= 1000;
+                      return Column(
+                        children: [
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: isWide ? 2 : 1,
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12.0,
+                                      0,
+                                      12.0,
+                                      12.0,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      child: headerColumn,
+                                    ),
+                                  ),
+                                ),
+                                Expanded(
+                                  flex: isWide ? 4 : 2,
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12.0,
+                                      0,
+                                      12.0,
+                                      12.0,
+                                    ),
+                                    child: SingleChildScrollView(
+                                      child: postsColumn,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -277,32 +232,165 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
+          bottomNavigationBar: compact && widget.showAppNavigation
+              ? AppNavigation(
+                  activeItem: AppNavItem.profile,
+                  useBottomNav: true,
+                  onItemSelected: _handleNavSelection,
+                  onViewProfile: _openProfile,
+                )
+              : null,
         );
       },
+    );
+  }
+
+  Widget _buildHeaderColumn(Map<String, dynamic> user, bool isOwnProfile) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProfileHeader(
+          user: user,
+          isOwnProfile: isOwnProfile,
+          isFollowing: _isFollowing,
+          unreadNotifications: user['unreadNotifications'] as int? ?? 0,
+          pendingRequestsCount: user['pendingRequestsCount'] as int? ?? 0,
+          onEditProfile: isOwnProfile
+              ? () async {
+                  final updated = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(
+                      builder: (_) => const EditProfileScreen(),
+                    ),
+                  );
+                  if (updated == true && mounted) {
+                    setState(_loadData);
+                  }
+                }
+              : null,
+          onMyRequests: isOwnProfile
+              ? () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MyRequestsScreen(),
+                    ),
+                  );
+                }
+              : null,
+          onShareProfile: () {},
+          onLogout: isOwnProfile
+              ? () async {
+                  await ApiService.logout();
+                  if (!mounted) return;
+                  Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                      builder: (_) => const SplashScreen(nextRoute: '/welcome'),
+                    ),
+                  );
+                }
+              : null,
+          onFollowToggle: isOwnProfile ? null : _toggleFollow,
+          onMessage: isOwnProfile ? null : () {},
+        ),
+        const SizedBox(height: 16),
+        ProfileInfoCards(user: user, isOwnProfile: isOwnProfile),
+      ],
+    );
+  }
+
+  Widget _buildPostsColumn(Map<String, dynamic> user) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _postsFuture,
+      builder: (context, postsSnapshot) {
+        if (postsSnapshot.connectionState == ConnectionState.waiting) {
+          return _buildPostsSkeleton();
+        }
+        if (postsSnapshot.hasError) {
+          return _buildErrorState('Failed to load posts');
+        }
+
+        final posts = postsSnapshot.data ?? [];
+        final orderedPosts = _sortPinnedFirst(posts);
+        return ProfileTabs(posts: orderedPosts, user: user);
+      },
+    );
+  }
+
+  Widget _buildProfileSkeleton(bool stacked) {
+    final skeleton = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        ShimmerBox(
+          height: 190,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+        SizedBox(height: 16),
+        ShimmerBox(
+          height: 96,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+        SizedBox(height: 12),
+        ShimmerBox(
+          height: 96,
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+        ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.all(12.0),
+      child: stacked
+          ? skeleton
+          : Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(width: 340, child: skeleton),
+            ),
+    );
+  }
+
+  Widget _buildPostsSkeleton() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: List.generate(
+        2,
+        (_) => const Padding(
+          padding: EdgeInsets.only(bottom: 12),
+          child: ShimmerBox(
+            height: 160,
+            borderRadius: BorderRadius.all(Radius.circular(10)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState(String message) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 10),
+          ElevatedButton(
+            onPressed: () => setState(() => _loadData()),
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
     );
   }
 
   void _handleNavSelection(AppNavItem item) {
     switch (item) {
       case AppNavItem.home:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/home');
         break;
       case AppNavItem.nearby:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const NearbyScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/nearby');
         break;
       case AppNavItem.post:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/post');
         break;
       case AppNavItem.messages:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MessagesScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/messages');
         break;
       case AppNavItem.profile:
         break;
@@ -310,13 +398,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _openProfile() {
-    final userId = AuthProvider.userId ?? '';
-    if (userId.isEmpty) {
-      return;
+    if (ModalRoute.of(context)?.settings.name != '/profile') {
+      Navigator.of(context).pushReplacementNamed('/profile');
     }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
   }
 
   List<Map<String, dynamic>> _sortPinnedFirst(

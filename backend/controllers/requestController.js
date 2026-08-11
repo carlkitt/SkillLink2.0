@@ -2,7 +2,8 @@ const mongoose = require('mongoose');
 
 const VALID_STATUSES = ['pending', 'viewed', 'accepted', 'declined'];
 const STATUS_TRANSITIONS = {
-  pending: ['viewed'],
+  // allow recipient to accept/decline directly from pending for UX simplicity
+  pending: ['viewed', 'accepted', 'declined'],
   viewed: ['accepted', 'declined'],
   accepted: [],
   declined: []
@@ -116,10 +117,17 @@ async function listRequests(type, req, res, deps = {}) {
     const userId = req.user.sub;
     const status = req.query.status;
 
-    const filter = {
-      type,
-      $or: [{ requester: userId }, { recipient: userId }]
-    };
+    // For UX clarity: applications = requests the current user sent (requester)
+    // hire requests = requests the current user received (recipient)
+    const filter = { type };
+    if (type === 'application') {
+      filter.requester = userId;
+    } else if (type === 'hire') {
+      filter.recipient = userId;
+    } else {
+      // fallback to previous behaviour for unknown types
+      filter.$or = [{ requester: userId }, { recipient: userId }];
+    }
 
     if (status) {
       if (!VALID_STATUSES.includes(status)) {
@@ -128,13 +136,41 @@ async function listRequests(type, req, res, deps = {}) {
       filter.status = status;
     }
 
-    const requests = await RequestModel.find(filter)
-      .populate({ path: 'requester', select: 'name avatarUrl' })
-      .populate({ path: 'recipient', select: 'name avatarUrl' })
+    let requests = await RequestModel.find(filter)
+      .populate({ path: 'requester', select: 'name avatarUrl username' })
+      .populate({ path: 'recipient', select: 'name avatarUrl username' })
       .populate({ path: 'post', select: 'title type category' })
       .sort('-createdAt')
       .lean()
       .exec();
+
+    // Normalize id fields so clients can rely on `id` instead of `_id`.
+    requests = requests.map((r) => {
+      if (r == null) return r;
+      // shallow copy to be safe
+      const reqObj = Object.assign({}, r);
+      if (reqObj._id) reqObj.id = reqObj._id.toString();
+      if (reqObj.requester && reqObj.requester._id) {
+        reqObj.requester = Object.assign({}, reqObj.requester);
+        reqObj.requester.id = reqObj.requester._id.toString();
+      }
+      if (reqObj.recipient && reqObj.recipient._id) {
+        reqObj.recipient = Object.assign({}, reqObj.recipient);
+        reqObj.recipient.id = reqObj.recipient._id.toString();
+      }
+      // expose a `handle` alias used by the client UI (`username` -> `handle`)
+      if (reqObj.requester && reqObj.requester.username) {
+        reqObj.requester.handle = reqObj.requester.username;
+      }
+      if (reqObj.recipient && reqObj.recipient.username) {
+        reqObj.recipient.handle = reqObj.recipient.username;
+      }
+      if (reqObj.post && reqObj.post._id) {
+        reqObj.post = Object.assign({}, reqObj.post);
+        reqObj.post.id = reqObj.post._id.toString();
+      }
+      return reqObj;
+    });
 
     return res.status(200).json(requests);
   } catch (error) {

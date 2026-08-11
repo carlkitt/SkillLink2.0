@@ -97,6 +97,28 @@ function _buildUpdates(body) {
   return { updates, username, email, phone, rawPhone };
 }
 
+async function getUserPosts(req, res, deps = {}) {
+  try {
+    const PostModel = deps.Post || require('../models/post');
+    const userId = req.params.id;
+
+    if (!mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({ message: 'Invalid user id.' });
+    }
+
+    const posts = await PostModel.find({ author: userId })
+      .populate({ path: 'author', select: 'name avatarUrl' })
+      .sort('-createdAt')
+      .lean()
+      .exec();
+
+    return res.status(200).json(posts);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'An unexpected server error occurred.' });
+  }
+}
+
 async function updateCurrentUser(req, res, deps = {}) {
   try {
     const UserModel = deps.User || require('../models/user');
@@ -162,8 +184,45 @@ async function updateCurrentUser(req, res, deps = {}) {
   }
 }
 
+async function searchUsers(req, res, deps = {}) {
+  try {
+    const UserModel = deps.User || require('../models/user');
+    const query = String(req.query.q || '').trim();
+    const page = parseInt(String(req.query.page || '1'), 10);
+    const limit = Math.min(Math.max(parseInt(String(req.query.limit || '20'), 10), 1), 50);
+    const offset = Math.max((page - 1) * limit, 0);
+
+    if (query === '') {
+      return res.status(200).json([]);
+    }
+
+    const regex = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+    const users = await UserModel.find({
+      _id: { $ne: req.user.sub },
+      $or: [
+        { name: regex },
+        { username: regex }
+      ]
+    })
+      .select('name username avatarUrl skills')
+      .sort({ name: 1 })
+      .skip(offset)
+      .limit(limit)
+      .lean()
+      .exec();
+
+    return res.status(200).json(users);
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Unable to search users.' });
+  }
+}
+
 module.exports = {
   getUserById,
   getCurrentUser,
-  updateCurrentUser
+  getUserPosts,
+  updateCurrentUser,
+  searchUsers
 };

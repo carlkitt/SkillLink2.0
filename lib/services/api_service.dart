@@ -13,6 +13,7 @@ class ApiService {
     AuthProvider.profile = profile;
     AuthProvider.userId =
         profile?['id']?.toString() ?? profile?['_id']?.toString();
+    AuthProvider.profileNotifier.value = profile;
   }
 
   static Future<void> restoreAuthSession() async {
@@ -40,7 +41,7 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> login(
-    String phone,
+    String email,
     String password,
   ) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/auth/login');
@@ -50,7 +51,7 @@ class ApiService {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: jsonEncode({'phone': phone, 'password': password}),
+      body: jsonEncode({'email': email, 'password': password}),
     );
 
     if (response.statusCode != 200) {
@@ -72,6 +73,7 @@ class ApiService {
     AuthProvider.userId =
         AuthProvider.profile?['id']?.toString() ??
         AuthProvider.profile?['_id']?.toString();
+    AuthProvider.profileNotifier.value = AuthProvider.profile;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
@@ -80,7 +82,7 @@ class ApiService {
 
   static Future<Map<String, dynamic>> signup({
     required String name,
-    required String phone,
+    required String email,
     required String password,
   }) async {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/auth/signup');
@@ -90,7 +92,7 @@ class ApiService {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
-      body: jsonEncode({'name': name, 'phone': phone, 'password': password}),
+      body: jsonEncode({'name': name, 'email': email, 'password': password}),
     );
 
     if (response.statusCode != 201) {
@@ -112,6 +114,7 @@ class ApiService {
     AuthProvider.userId =
         AuthProvider.profile?['id']?.toString() ??
         AuthProvider.profile?['_id']?.toString();
+    AuthProvider.profileNotifier.value = AuthProvider.profile;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('auth_token', token);
@@ -242,7 +245,13 @@ class ApiService {
       throw Exception('Unexpected update profile response.');
     }
 
-    return Map<String, dynamic>.from(decoded);
+    final profile = Map<String, dynamic>.from(decoded);
+    AuthProvider.profile = profile;
+    AuthProvider.userId =
+        profile['id']?.toString() ?? profile['_id']?.toString();
+    AuthProvider.profileNotifier.value = profile;
+
+    return profile;
   }
 
   /// Fetch posts belonging to a given user.
@@ -337,14 +346,33 @@ class ApiService {
 
     return decoded.map<Map<String, dynamic>>((item) {
       final post = Map<String, dynamic>.from(item as Map);
-      final location = post['location'] is Map
-          ? Map<String, dynamic>.from(post['location'] as Map)
-          : null;
-      if (location != null &&
-          location.containsKey('lat') &&
-          location.containsKey('lng')) {
-        final itemLat = (location['lat'] as num).toDouble();
-        final itemLng = (location['lng'] as num).toDouble();
+      Map<String, dynamic>? location;
+      if (post['location'] is Map) {
+        location = Map<String, dynamic>.from(post['location'] as Map);
+      }
+
+      double? itemLat;
+      double? itemLng;
+      if (location != null) {
+        if (location.containsKey('lat') && location.containsKey('lng')) {
+          itemLat = (location['lat'] as num?)?.toDouble();
+          itemLng = (location['lng'] as num?)?.toDouble();
+        } else if (location['coordinates'] is List &&
+            (location['coordinates'] as List).length >= 2) {
+          final coords = location['coordinates'] as List;
+          itemLng = (coords[0] as num?)?.toDouble();
+          itemLat = (coords[1] as num?)?.toDouble();
+          location = {
+            'lat': itemLat,
+            'lng': itemLng,
+            'type': location['type'],
+            'coordinates': coords,
+          };
+          post['location'] = location;
+        }
+      }
+
+      if (itemLat != null && itemLng != null) {
         post['distanceKm'] = _distanceBetweenKm(lat, lng, itemLat, itemLng);
       }
       return post;
@@ -371,6 +399,38 @@ class ApiService {
   }
 
   static double _degreesToRadians(double degrees) => degrees * pi / 180;
+
+  /// Search for skills matching a query, for autocomplete fields (e.g. the
+  /// Nearby screen's skill filter). Returns up to a handful of matching
+  /// skill names, most relevant first. Backend endpoint: GET /skills/search?q=
+  static Future<List<String>> searchSkills(String query) async {
+    if (query.trim().isEmpty) return [];
+
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/skills/search',
+    ).replace(queryParameters: {'q': query});
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    try {
+      final response = await http.get(uri, headers: headers);
+      if (response.statusCode != 200) {
+        throw Exception('Failed to search skills (${response.statusCode}).');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! List) {
+        throw Exception('Unexpected skill search response.');
+      }
+
+      return decoded.map((s) => s.toString()).toList();
+    } catch (error) {
+      throw Exception('Failed to search skills: $error');
+    }
+  }
 
   /// Fetch trending skills.
   static Future<List<Map<String, dynamic>>> fetchTrendingSkills() async {
@@ -443,6 +503,66 @@ class ApiService {
           (item) => Map<String, dynamic>.from(item as Map),
         )
         .toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> searchUsers(String query) async {
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/users/search?q=${Uri.encodeQueryComponent(query)}&limit=20',
+    );
+    final headers = <String, String>{'Accept': 'application/json'};
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.get(uri, headers: headers);
+    if (response.statusCode != 200) {
+      throw Exception('Failed to search users (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! List) {
+      throw Exception('Unexpected user search response.');
+    }
+
+    return decoded
+        .map<Map<String, dynamic>>(
+          (item) => Map<String, dynamic>.from(item as Map),
+        )
+        .toList();
+  }
+
+  static Future<Map<String, dynamic>> findOrCreateConversation(
+    String otherUserId,
+  ) async {
+    final uri = Uri.parse(
+      '${AppConfig.backendBaseUrl}/conversations/find-or-create',
+    );
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+    final authToken = AuthProvider.token;
+    if (authToken != null && authToken.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $authToken';
+    }
+
+    final response = await http.post(
+      uri,
+      headers: headers,
+      body: jsonEncode({'userId': otherUserId}),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to start conversation (${response.statusCode}).');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw Exception('Unexpected conversation response.');
+    }
+
+    return Map<String, dynamic>.from(decoded);
   }
 
   /// Fetch application requests for the current user with optional status.
@@ -631,8 +751,9 @@ class ApiService {
 
   static Future<Map<String, dynamic>> replyComment(
     String commentId,
-    String text,
-  ) async {
+    String text, {
+    String? postId,
+  }) async {
     if (commentId.trim().isEmpty) {
       throw ArgumentError('Comment id cannot be empty.');
     }
@@ -652,11 +773,16 @@ class ApiService {
       headers['Authorization'] = 'Bearer $authToken';
     }
 
+    final body = {'text': text};
+    if (postId != null && postId.isNotEmpty) {
+      body['post'] = postId;
+    }
+
     try {
       final response = await http.post(
         uri,
         headers: headers,
-        body: jsonEncode({'text': text}),
+        body: jsonEncode(body),
       );
 
       if (response.statusCode != 200 && response.statusCode != 201) {
@@ -711,13 +837,22 @@ class ApiService {
     final uri = Uri.parse('${AppConfig.backendBaseUrl}/posts');
     final body = {
       'type': type,
-      'tags': tags,
-      'message': message,
+      'skills': tags,
+      'body': message,
       'images': imageUrls,
     };
 
     if (location != null) {
-      body['location'] = location;
+      final lat = location['lat'];
+      final lng = location['lng'];
+      if (lat != null && lng != null) {
+        body['location'] = {
+          'type': 'Point',
+          'coordinates': [lng, lat],
+        };
+      } else {
+        body['location'] = location;
+      }
     }
 
     final headers = {

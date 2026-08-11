@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skilllink/models/post.dart';
+import 'package:skilllink/providers/auth_provider.dart';
 import 'package:skilllink/providers/conversation_provider.dart';
 import 'package:skilllink/screens/post/post_detail_screen.dart';
 import 'package:skilllink/widgets/messages/application_sent_card.dart';
@@ -16,6 +17,14 @@ class _TestNavigatorObserver extends NavigatorObserver {
 }
 
 void main() {
+  setUp(() {
+    AuthProvider.token = 'test-token';
+  });
+
+  tearDown(() {
+    AuthProvider.clear();
+  });
+
   testWidgets('shows Hire for skill showcase posts', (tester) async {
     final post = Post(
       id: '1',

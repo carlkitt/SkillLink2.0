@@ -149,91 +149,22 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
         final compact = constraints.maxWidth < 1000;
         return Scaffold(
           backgroundColor: AppColors.bgPrimary,
-          appBar: AppBar(
-            backgroundColor: AppColors.surfacePrimary,
-            leading: IconButton(
-              icon: const Icon(TablerIcons.arrow_left),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            title: const Text('My Requests'),
-            actions: [
-              IconButton(
-                icon: const Icon(TablerIcons.refresh),
-                onPressed: _loadAll,
-              ),
-            ],
-            bottom: TabBar(
-              controller: _tabController,
-              tabs: [
-                Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Applications'),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSecondary,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _applications.length.toString(),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Tab(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Hire Requests'),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceSecondary,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          _hireRequests.length.toString(),
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
           body: SafeArea(
             child: Row(
               children: [
-                AppNavRail(
-                  activeItem: AppNavItem.home,
-                  compact: compact,
-                  onItemSelected: _handleNavSelection,
-                  onViewProfile: _openProfile,
-                ),
+                if (!compact)
+                  AppNavigation(
+                    activeItem: AppNavItem.home,
+                    compact: compact,
+                    onItemSelected: _handleNavSelection,
+                    onViewProfile: _openProfile,
+                  ),
                 Expanded(
                   child: Column(
                     children: [
+                      _buildHeader(),
                       Padding(
-                        padding: const EdgeInsets.all(12.0),
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                         child: StatusFilterPills(
                           applicationStatus: _applicationStatus,
                           hireStatus: _hireStatus,
@@ -328,53 +259,137 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
               ],
             ),
           ),
+          bottomNavigationBar: compact
+              ? AppNavigation(
+                  activeItem: AppNavItem.home,
+                  useBottomNav: true,
+                  onItemSelected: _handleNavSelection,
+                  onViewProfile: _openProfile,
+                )
+              : null,
         );
       },
+    );
+  }
+
+  Widget _buildHeader() {
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surfacePrimary,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(TablerIcons.arrow_left),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const Expanded(
+                  child: Text(
+                    'My Requests',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(TablerIcons.refresh),
+                  onPressed: _loadAll,
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
+          TabBar(
+            controller: _tabController,
+            tabs: [
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Applications'),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSecondary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _applications.length.toString(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Hire Requests'),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSecondary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _hireRequests.length.toString(),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
   void _handleNavSelection(AppNavItem item) {
     switch (item) {
       case AppNavItem.home:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/home');
         break;
       case AppNavItem.nearby:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const NearbyScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/nearby');
         break;
       case AppNavItem.post:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const CreatePostScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/post');
         break;
       case AppNavItem.messages:
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MessagesScreen()),
-        );
+        Navigator.of(context).pushReplacementNamed('/messages');
         break;
       case AppNavItem.profile:
-        final userId = AuthProvider.userId ?? '';
-        if (userId.isEmpty) {
-          return;
-        }
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)),
-        );
+        Navigator.of(context).pushReplacementNamed('/profile');
         break;
     }
   }
 
   void _openProfile() {
-    final userId = AuthProvider.userId ?? '';
-    if (userId.isEmpty) {
-      return;
-    }
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ProfileScreen(userId: userId)));
+    Navigator.of(context).pushReplacementNamed('/profile');
   }
 
   Widget _buildList(
@@ -411,16 +426,21 @@ class _MyRequestsScreenState extends State<MyRequestsScreen>
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final item = items[index];
+        // Server now normalizes `id` fields on responses. Rely on `id`.
+        final recipient = item['recipient'];
+        final recipientId = recipient is Map ? (recipient['id']?.toString()) : (recipient?.toString());
+        final isRecipient = recipientId != null && recipientId == AuthProvider.userId;
+
+        final requestId = (item['id'] as String?) ?? '';
+
         return RequestCard(
           data: item,
-          onAccept: item['recipient'] == null
-              ? null
-              : () =>
-                    _updateHireStatus(item['id']?.toString() ?? '', 'accepted'),
-          onDecline: item['recipient'] == null
-              ? null
-              : () =>
-                    _updateHireStatus(item['id']?.toString() ?? '', 'declined'),
+          onAccept: isRecipient && requestId.isNotEmpty
+              ? () => _updateHireStatus(requestId, 'accepted')
+              : null,
+          onDecline: isRecipient && requestId.isNotEmpty
+              ? () => _updateHireStatus(requestId, 'declined')
+              : null,
         );
       },
     );

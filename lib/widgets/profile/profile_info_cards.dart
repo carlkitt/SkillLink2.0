@@ -1,50 +1,85 @@
 import 'package:flutter/material.dart';
 import 'package:tabler_icons/tabler_icons.dart';
 
+import '../common/ui_effects.dart';
+
 class ProfileInfoCards extends StatelessWidget {
   final Map<String, dynamic> user;
   final bool isOwnProfile;
 
-  const ProfileInfoCards({required this.user, required this.isOwnProfile, super.key});
+  const ProfileInfoCards({
+    required this.user,
+    required this.isOwnProfile,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final phone = isOwnProfile ? user['phone'] as String? ?? 'Not specified' : null;
+    final phone = isOwnProfile
+        ? user['phone'] as String? ?? 'Not specified'
+        : null;
     final currentLocation = user['location'] as String? ?? 'Not specified';
     final skills = (user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _InfoCard(
-          title: 'Personal details',
-          children: [
-            if (phone != null)
-              _InfoRow(icon: TablerIcons.phone, label: phone)
-            else
-              const Text('Contact details are private', style: TextStyle(color: Colors.white54)),
-          ],
+        FadeSlideIn(
+          index: 1,
+          child: _InfoCard(
+            title: 'Personal details',
+            children: [
+              if (phone != null)
+                _InfoRow(icon: TablerIcons.phone, label: phone)
+              else
+                const Text(
+                  'Contact details are private',
+                  style: TextStyle(color: Colors.white54),
+                ),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        _InfoCard(
-          title: 'Location',
-          children: [
-            _InfoRow(icon: TablerIcons.map_pin, label: 'Lives in $currentLocation'),
-          ],
+        const SizedBox(height: 8),
+        FadeSlideIn(
+          index: 2,
+          child: _InfoCard(
+            title: 'Location',
+            children: [
+              _InfoRow(
+                icon: TablerIcons.map_pin,
+                label: 'Lives in $currentLocation',
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        _InfoCard(
-          title: 'Skills',
-          children: [
-            skills.isNotEmpty ? Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: skills.map((skill) => Chip(
-                label: Text(skill, style: const TextStyle(color: Colors.white)),
-                backgroundColor: const Color(0xFF2A2838),
-              )).toList(),
-            ) : const Text('No skills added', style: TextStyle(color: Colors.white54)),
-          ],
+        const SizedBox(height: 8),
+        FadeSlideIn(
+          index: 3,
+          child: _InfoCard(
+            title: 'Skills',
+            children: [
+              skills.isNotEmpty
+                  ? Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: skills
+                          .map(
+                            (skill) => Chip(
+                              label: Text(
+                                skill,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              backgroundColor: const Color(0xFF2A2838),
+                            ),
+                          )
+                          .toList(),
+                    )
+                  : const Text(
+                      'No skills added',
+                      style: TextStyle(color: Colors.white54),
+                    ),
+            ],
+          ),
         ),
       ],
     );
@@ -59,19 +94,21 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: const Color(0xFF16151F),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.0)),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
+    return GlassCard(
+      borderRadius: BorderRadius.circular(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
       ),
     );
   }
@@ -92,7 +129,9 @@ class _InfoRow extends StatelessWidget {
         children: [
           Icon(icon, color: Colors.white54, size: 18),
           const SizedBox(width: 10),
-          Expanded(child: Text(label, style: const TextStyle(color: Colors.white70))),
+          Expanded(
+            child: Text(label, style: const TextStyle(color: Colors.white70)),
+          ),
         ],
       ),
     );

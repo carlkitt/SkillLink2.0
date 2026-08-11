@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -14,6 +15,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
+  Timer? _navigationTimer;
 
   late Animation<double> _badgeAnim;
   late Animation<double> _logoAnim;
@@ -77,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _navigateAfterDelay() {
-    Future.delayed(const Duration(milliseconds: 3200), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 3200), () {
       if (!mounted) return;
       final targetRoute = widget.nextRoute ?? '/welcome';
       Navigator.of(context).pushReplacementNamed(targetRoute);
@@ -86,6 +88,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _navigationTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

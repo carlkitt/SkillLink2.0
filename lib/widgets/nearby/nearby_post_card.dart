@@ -1,24 +1,34 @@
 import 'package:flutter/material.dart';
 import '../../services/navigation_service.dart';
-import '../../utils/formatters.dart';
 
 class NearbyPostCard extends StatelessWidget {
   final Map<String, dynamic> post;
+  final bool isNearest;
 
-  const NearbyPostCard({super.key, required this.post});
+  const NearbyPostCard({super.key, required this.post, this.isNearest = false});
 
   @override
   Widget build(BuildContext context) {
-    final title = post['title'] as String? ?? 'Nearby service';
+    final title = post['title'] as String? ?? post['titleText'] as String? ?? 'Nearby service';
     final description =
-        post['description'] as String? ?? 'No description available.';
-    final skill = post['skill'] as String? ?? 'General';
+        (post['description'] as String?) ?? (post['body'] as String?) ?? 'No description available.';
+    String skill;
+    if (post['skill'] is String && (post['skill'] as String).isNotEmpty) {
+      skill = post['skill'] as String;
+    } else if (post['skills'] is List && (post['skills'] as List).isNotEmpty) {
+      skill = (post['skills'] as List).first.toString();
+    } else {
+      skill = 'General';
+    }
     final distance = post['distanceKm'] as num?;
     final distanceText = distance != null
         ? '${distance.toStringAsFixed(1)} km away'
         : 'Distance unavailable';
 
-    final author = post['authorName'] as String? ?? 'Unknown';
+    final author = (post['authorName'] as String?) ??
+      (post['author']?['name']?.toString()) ??
+      (post['authorUsername'] as String?) ??
+      'Unknown';
     final authorId =
         (post['authorId'] ??
                 post['author']?['id'] ??
@@ -29,9 +39,20 @@ class NearbyPostCard extends StatelessWidget {
     final statusColor = status == 'WANTED'
         ? const Color(0xFFBB86FC)
         : const Color(0xFF534AB7);
-    final location = post['location'] as Map<String, dynamic>?;
-    final lat = (location?['lat'] as num?)?.toDouble();
-    final lng = (location?['lng'] as num?)?.toDouble();
+    final rawLocation = post['location'];
+    double? lat;
+    double? lng;
+    if (rawLocation is Map<String, dynamic>) {
+      lat = (rawLocation['lat'] as num?)?.toDouble();
+      lng = (rawLocation['lng'] as num?)?.toDouble();
+      if (lat == null || lng == null) {
+        final coords = rawLocation['coordinates'];
+        if (coords is List && coords.length >= 2) {
+          lng = (coords[0] as num?)?.toDouble();
+          lat = (coords[1] as num?)?.toDouble();
+        }
+      }
+    }
     final coordsText = (lat != null && lng != null)
         ? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'
         : 'Location unavailable';
@@ -106,6 +127,31 @@ class NearbyPostCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (isNearest) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFB776).withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: const Color(0xFFFFB776).withOpacity(0.35),
+                        width: 1,
+                      ),
+                    ),
+                    child: const Text(
+                      'Nearest',
+                      style: TextStyle(
+                        color: Color(0xFFFFB776),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -164,11 +210,7 @@ class NearbyPostCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Price: ${formatCurrency(post['price'] as num? ?? 0)}',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
+            const SizedBox(height: 0),
           ],
         ),
       ),

@@ -5,8 +5,8 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     username: { type: String, trim: true, unique: true, sparse: true },
-    email: { type: String, trim: true, lowercase: true, unique: true, sparse: true },
-    phone: { type: String, required: true, trim: true, unique: true },
+    email: { type: String, required: true, trim: true, lowercase: true, unique: true },
+    phone: { type: String, trim: true, unique: true, sparse: true },
     password: { type: String, required: true, minlength: 6 },
     avatarUrl: { type: String, default: '' },
     coverUrl: { type: String, default: '' },
