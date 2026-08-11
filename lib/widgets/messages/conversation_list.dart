@@ -68,7 +68,12 @@ class ConversationList extends StatelessWidget {
               const SizedBox(height: 14),
               Row(
                 children: [
-                  Expanded(child: _SearchField(onChanged: onSearchChanged)),
+                  Expanded(
+                    child: _SearchField(
+                      value: searchQuery,
+                      onChanged: onSearchChanged,
+                    ),
+                  ),
                   const SizedBox(width: 10),
                   _NewMessageButton(onTap: onCreateConversationTapped),
                 ],
@@ -165,10 +170,38 @@ class ConversationList extends StatelessWidget {
   }
 }
 
-class _SearchField extends StatelessWidget {
-  const _SearchField({required this.onChanged});
+class _SearchField extends StatefulWidget {
+  const _SearchField({required this.value, required this.onChanged});
 
+  final String value;
   final ValueChanged<String> onChanged;
+
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.value);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value && widget.value != _controller.text) {
+      _controller.text = widget.value;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +211,8 @@ class _SearchField extends StatelessWidget {
       padding: EdgeInsets.zero,
       color: Colors.white.withOpacity(0.05),
       child: TextField(
-        onChanged: onChanged,
+        controller: _controller,
+        onChanged: widget.onChanged,
         style: const TextStyle(color: Colors.white, fontSize: 14),
         decoration: InputDecoration(
           hintText: 'Search conversations…',
