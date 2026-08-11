@@ -5,11 +5,6 @@ import 'package:tabler_icons/tabler_icons.dart';
 
 import '../../providers/conversation_provider.dart';
 import '../../screens/call/call_screen.dart';
-import '../../screens/home/home_screen.dart';
-import '../../screens/nearby/nearby_screen.dart';
-import '../../screens/post/create_post_screen.dart';
-import '../../screens/profile/profile_screen.dart';
-import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../services/call_service.dart';
 import '../../services/websocket_service.dart';
@@ -170,6 +165,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
         conversationData: conversation,
       );
       _provider.upsertConversation(conversationSummary);
+      _provider.updateSearchQuery('');
+      _provider.updateFilter(ConversationFilter.all);
       _provider.selectConversation(conversationId);
     } catch (_) {
       if (!mounted) return;

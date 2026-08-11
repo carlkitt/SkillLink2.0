@@ -123,19 +123,28 @@ class _NearbyScreenState extends State<NearbyScreen> {
     final matches = <Map<String, dynamic>>[];
     final bucketed = <int, List<Map<String, dynamic>>>{};
     for (var post in _nearbyPosts) {
-      final title = (post['title'] ?? post['titleText'] ?? '').toString().toLowerCase();
-      final description = (post['description'] ?? post['body'] ?? '').toString().toLowerCase();
+      final title = (post['title'] ?? post['titleText'] ?? '')
+          .toString()
+          .toLowerCase();
+      final description = (post['description'] ?? post['body'] ?? '')
+          .toString()
+          .toLowerCase();
       String skill;
       if (post['skill'] is String) {
         skill = (post['skill'] ?? '').toString().toLowerCase();
-      } else if (post['skills'] is List && (post['skills'] as List).isNotEmpty) {
+      } else if (post['skills'] is List &&
+          (post['skills'] as List).isNotEmpty) {
         skill = (post['skills'] as List).first.toString().toLowerCase();
       } else {
         skill = '';
       }
-      final author = (post['authorName'] ?? post['author']?['name'] ?? post['authorUsername'] ?? '')
-          .toString()
-          .toLowerCase();
+      final author =
+          (post['authorName'] ??
+                  post['author']?['name'] ??
+                  post['authorUsername'] ??
+                  '')
+              .toString()
+              .toLowerCase();
 
       final inTitleOrSkill = title.contains(q) || skill.contains(q);
       final inAuthor = author.contains(q);
@@ -728,9 +737,7 @@ class _NearbyScreenState extends State<NearbyScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-                hasKeyword
-                  ? 'No matches for "$_query"'
-                  : 'No posts nearby yet',
+              hasKeyword ? 'No matches for "$_query"' : 'No posts nearby yet',
               style: const TextStyle(
                 color: _NearbyPalette.textPrimary,
                 fontSize: 16,

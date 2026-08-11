@@ -102,6 +102,7 @@ class RequestCardItem {
 class ConversationSummary {
   final String id;
   final String name;
+  final String username;
   final String avatarUrl;
   final String latestMessagePreview;
   final String latestMessageTime;
@@ -115,6 +116,7 @@ class ConversationSummary {
   ConversationSummary({
     required this.id,
     required this.name,
+    required this.username,
     required this.avatarUrl,
     required this.latestMessagePreview,
     required this.latestMessageTime,
@@ -149,10 +151,13 @@ class ConversationProvider extends ChangeNotifier {
       items = items.where((item) => item.isArchived).toList();
     }
     if (searchQuery.isNotEmpty) {
+      final lowerQuery = searchQuery.toLowerCase();
       items = items
           .where(
             (item) =>
-                item.name.toLowerCase().contains(searchQuery.toLowerCase()),
+                item.name.toLowerCase().contains(lowerQuery) ||
+                item.username.toLowerCase().contains(lowerQuery) ||
+                item.latestMessagePreview.toLowerCase().contains(lowerQuery),
           )
           .toList();
     }
@@ -198,12 +203,14 @@ class ConversationProvider extends ChangeNotifier {
     final latestMessagePreview = conversationData?['lastMessage'] != null
         ? conversationData!['lastMessage']['text']?.toString() ?? ''
         : '';
-    final latestMessageTime = conversationData?['lastMessage'] != null
-        ? conversationData!['lastMessage']['createdAt']?.toString() ??
-              conversationData['updatedAt']?.toString() ??
-              DateTime.now().toIso8601String()
-        : conversationData?['updatedAt']?.toString() ??
-              DateTime.now().toIso8601String();
+    final latestMessageTime = formatMessageTimestamp(
+      conversationData?['lastMessage'] != null
+          ? conversationData!['lastMessage']['createdAt']?.toString() ??
+                conversationData['updatedAt']?.toString() ??
+                DateTime.now().toIso8601String()
+          : conversationData?['updatedAt']?.toString() ??
+                DateTime.now().toIso8601String(),
+    );
 
     return ConversationSummary(
       id:
@@ -213,6 +220,7 @@ class ConversationProvider extends ChangeNotifier {
           user['_id']?.toString() ??
           '',
       name: name,
+      username: username,
       avatarUrl: avatarUrl,
       latestMessagePreview: latestMessagePreview,
       latestMessageTime: latestMessageTime,
@@ -455,6 +463,7 @@ class ConversationProvider extends ChangeNotifier {
     return ConversationSummary(
       id: json['id']?.toString() ?? json['_id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Unknown',
+      username: json['username']?.toString() ?? '',
       avatarUrl:
           json['avatarUrl']?.toString() ??
           'https://ui-avatars.com/api/?name=${Uri.encodeComponent(json['name']?.toString() ?? 'Unknown')}&background=534AB7&color=ffffff',

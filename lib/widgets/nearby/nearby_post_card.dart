@@ -9,9 +9,14 @@ class NearbyPostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = post['title'] as String? ?? post['titleText'] as String? ?? 'Nearby service';
+    final title =
+        post['title'] as String? ??
+        post['titleText'] as String? ??
+        'Nearby service';
     final description =
-        (post['description'] as String?) ?? (post['body'] as String?) ?? 'No description available.';
+        (post['description'] as String?) ??
+        (post['body'] as String?) ??
+        'No description available.';
     String skill;
     if (post['skill'] is String && (post['skill'] as String).isNotEmpty) {
       skill = post['skill'] as String;
@@ -25,10 +30,11 @@ class NearbyPostCard extends StatelessWidget {
         ? '${distance.toStringAsFixed(1)} km away'
         : 'Distance unavailable';
 
-    final author = (post['authorName'] as String?) ??
-      (post['author']?['name']?.toString()) ??
-      (post['authorUsername'] as String?) ??
-      'Unknown';
+    final author =
+        (post['authorName'] as String?) ??
+        (post['author']?['name']?.toString()) ??
+        (post['authorUsername'] as String?) ??
+        'Unknown';
     final authorId =
         (post['authorId'] ??
                 post['author']?['id'] ??
